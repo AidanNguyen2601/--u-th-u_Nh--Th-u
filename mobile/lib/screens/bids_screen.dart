@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -47,7 +48,7 @@ class _BidsScreenState extends State<BidsScreen> {
                 _reload();
               },
               icon: const Icon(Icons.add),
-              label: const Text('Tạo gói'),
+              label: Text('Tạo gói'.tr),
             )
           : null,
       body: Column(children: [
@@ -58,8 +59,8 @@ class _BidsScreenState extends State<BidsScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(children: [
               SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, icon: Icon(Icons.view_list), label: Text('Danh sách')),
+                segments: [
+                  ButtonSegment(value: false, icon: Icon(Icons.view_list), label: Text('Danh sách'.tr)),
                   ButtonSegment(value: true, icon: Icon(Icons.view_column), label: Text('Pipeline')),
                 ],
                 selected: {_pipeline},
@@ -70,13 +71,13 @@ class _BidsScreenState extends State<BidsScreen> {
                 DropdownButton<String>(
                   value: _stage,
                   underline: const SizedBox(),
-                  items: const [
-                    DropdownMenuItem(value: '', child: Text('Mọi giai đoạn')),
-                    DropdownMenuItem(value: '1', child: Text('GĐT1 · Tiếp nhận')),
-                    DropdownMenuItem(value: '2', child: Text('GĐT2 · Bóc tách')),
-                    DropdownMenuItem(value: '3', child: Text('GĐT3 · Lập HSDT')),
-                    DropdownMenuItem(value: '4', child: Text('GĐT4 · Duyệt, nộp')),
-                    DropdownMenuItem(value: '5', child: Text('GĐT5 · Sau thầu')),
+                  items: [
+                    DropdownMenuItem(value: '', child: Text('Mọi giai đoạn'.tr)),
+                    DropdownMenuItem(value: '1', child: Text('GĐT1 · Tiếp nhận'.tr)),
+                    DropdownMenuItem(value: '2', child: Text('GĐT2 · Bóc tách'.tr)),
+                    DropdownMenuItem(value: '3', child: Text('GĐT3 · Lập HSDT'.tr)),
+                    DropdownMenuItem(value: '4', child: Text('GĐT4 · Duyệt, nộp'.tr)),
+                    DropdownMenuItem(value: '5', child: Text('GĐT5 · Sau thầu'.tr)),
                   ],
                   onChanged: (v) => setState(() {
                     _stage = v ?? '';
@@ -84,7 +85,7 @@ class _BidsScreenState extends State<BidsScreen> {
                   }),
                 ),
                 const SizedBox(width: 6),
-                for (final f in const [['late', 'Quá hạn'], ['soon', 'Sắp hạn']])
+                for (final f in [['late', 'Quá hạn'.tr], ['soon', 'Sắp hạn'.tr]])
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: FilterChip(
@@ -96,12 +97,12 @@ class _BidsScreenState extends State<BidsScreen> {
                       }),
                     ),
                   ),
-                FilterChip(label: const Text('Của tôi'), selected: _mine, onSelected: (v) => setState(() {
+                FilterChip(label: Text('Của tôi'.tr), selected: _mine, onSelected: (v) => setState(() {
                   _mine = v;
                   _k = UniqueKey();
                 })),
                 const SizedBox(width: 6),
-                FilterChip(label: const Text('Đang xử lý'), selected: _active, onSelected: (v) => setState(() {
+                FilterChip(label: Text('Đang xử lý'.tr), selected: _active, onSelected: (v) => setState(() {
                   _active = v;
                   _k = UniqueKey();
                 })),
@@ -123,12 +124,12 @@ class _BidsScreenState extends State<BidsScreen> {
   }
 
   Widget _list(BuildContext c, List<Map<String, dynamic>> l, Future<void> Function() reload) {
-    if (l.isEmpty) return ListView(children: const [EmptyView('Không có gói nào khớp bộ lọc trong vùng dữ liệu của bạn')]);
+    if (l.isEmpty) return ListView(children: [EmptyView('Không có gói nào khớp bộ lọc trong vùng dữ liệu của bạn'.tr)]);
     return ListView.builder(
       padding: const EdgeInsets.only(top: 6, bottom: 80),
       itemCount: l.length + 1,
       itemBuilder: (_, i) {
-        if (i == 0) return Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 4), child: Text('${l.length} gói', style: const TextStyle(color: AppColors.text2)));
+        if (i == 0) return Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 4), child: Text(trf('{0} gói', [l.length]), style: const TextStyle(color: AppColors.text2)));
         return BidCard(l[i - 1], onTap: () async {
           await Navigator.push(c, MaterialPageRoute(builder: (_) => BidDetailScreen(code: '${l[i - 1]['code']}')));
           reload();
@@ -152,7 +153,7 @@ class _BidsScreenState extends State<BidsScreen> {
               Padding(
                 padding: const EdgeInsets.all(10),
                 child: Row(children: [
-                  Expanded(child: Text('${col['key'] == 'END' ? '' : '${col['key']} · '}${col['name']}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy))),
+                  Expanded(child: Text('${col['key'] == 'END' ? '' : '${col['key']} · '}${col['name']}', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy))),
                   Badge2('${(col['items'] as List).length}', tone: 'info'),
                 ]),
               ),
@@ -189,14 +190,14 @@ class BidCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text('${b['code']}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
+              Text('${b['code']}', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
               const Spacer(),
               if (b['estValue'] != null) Text(fmtMoneyShort(b['estValue']), style: const TextStyle(fontWeight: FontWeight.w600)),
             ]),
             const SizedBox(height: 2),
             Text('${b['name']}', maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
-            Text('${b['investor'] ?? ''} · Nộp ${fmtDate(b['submitDeadline'])} · ${b['owner'] ?? ''}',
+            Text(trf('{0} · Nộp {1} · {2}', [b['investor'] ?? '', fmtDate(b['submitDeadline']), b['owner'] ?? '']),
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.text2)),
             const SizedBox(height: 6),
             StageChip(b, compact: dense),

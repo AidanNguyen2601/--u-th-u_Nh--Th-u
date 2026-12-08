@@ -117,6 +117,7 @@ public class AuthService {
             if (!"NONE".equals(l)) reports.add(Maps.of("code", d.getCode(), "name", d.getName(), "description", d.getDescription(), "level", l));
         }
         List<String> menu = new ArrayList<>();
+        if (access.can(au, "p-bids", Level.VIEW)) menu.add("dashboard");
         if (access.can(au, "p-tasks", Level.VIEW)) menu.add("tasks");
         if (access.can(au, "p-bids", Level.VIEW)) menu.add("bids");
         if (access.can(au, "p-approvals", Level.VIEW)) menu.add("approvals");

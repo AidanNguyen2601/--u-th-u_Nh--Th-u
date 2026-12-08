@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
@@ -14,9 +15,9 @@ class TasksScreen extends StatelessWidget {
     return DefaultTabController(
       length: 2,
       child: Column(children: [
-        const Material(
+        Material(
           color: Colors.white,
-          child: TabBar(tabs: [Tab(text: 'Đang đến lượt tôi'), Tab(text: 'Kế hoạch của tôi')]),
+          child: TabBar(tabs: [Tab(text: 'Đang đến lượt tôi'.tr), Tab(text: 'Kế hoạch của tôi'.tr)]),
         ),
         Expanded(
           child: AsyncView<dynamic>(
@@ -30,7 +31,7 @@ class TasksScreen extends StatelessWidget {
 
   Widget _turn(BuildContext c, dynamic d, Future<void> Function() reload) {
     final items = List<Map<String, dynamic>>.from(d['turn']);
-    if (items.isEmpty) return ListView(children: const [EmptyView('Không có việc nào đang chờ bạn', icon: Icons.check_circle_outline)]);
+    if (items.isEmpty) return ListView(children: [EmptyView('Không có việc nào đang chờ bạn'.tr, icon: Icons.check_circle_outline)]);
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 6),
       itemCount: items.length,
@@ -53,7 +54,7 @@ class TasksScreen extends StatelessWidget {
                 Text('${b['code']} · ${b['name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.text2, fontSize: 13)),
                 const SizedBox(height: 6),
                 StageChip(b, compact: true),
-                if (t['dueDate'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Hạn: ${fmtDate(t['dueDate'])}', style: const TextStyle(fontSize: 12, color: AppColors.text2))),
+                if (t['dueDate'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(trf('Hạn: {0}', [fmtDate(t['dueDate'])]), style: const TextStyle(fontSize: 12, color: AppColors.text2))),
               ]),
             ),
           ),
@@ -69,33 +70,33 @@ class TasksScreen extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
         child: Wrap(spacing: 8, runSpacing: 6, children: [
-          Badge2('${counts['plan']} việc được giao', tone: 'info'),
-          Badge2('${counts['late']} trễ', tone: 'danger'),
-          Badge2('${counts['soon']} sắp hạn', tone: 'warning'),
-          Badge2('${counts['blocked']} bị chặn', tone: ''),
+          Badge2(trf('{0} việc được giao', [counts['plan']]), tone: 'info'),
+          Badge2(trf('{0} trễ', [counts['late']]), tone: 'danger'),
+          Badge2(trf('{0} sắp hạn', [counts['soon']]), tone: 'warning'),
+          Badge2(trf('{0} bị chặn', [counts['blocked']]), tone: ''),
         ]),
       ),
-      if (items.isEmpty) const EmptyView('Chưa có việc nào trong kế hoạch'),
+      if (items.isEmpty) EmptyView('Chưa có việc nào trong kế hoạch'.tr),
       for (final t in items) _taskTile(c, t, reload),
     ]);
   }
 }
 
-const taskStates = {
-  'READY': ['Đến lượt', 'info'],
-  'WAITING': ['Chờ việc trước', ''],
-  'LATE': ['Trễ hạn', 'danger'],
-  'LATE_WAITING': ['Trễ, chờ việc trước', 'danger'],
-  'BLOCKED': ['Bị chặn', 'danger'],
-  'DONE': ['Xong', 'success'],
-  'SKIPPED': ['Bỏ qua', ''],
+Map<String, List<String>> get taskStates => {
+  'READY': ['Đến lượt'.tr, 'info'],
+  'WAITING': ['Chờ việc trước'.tr, ''],
+  'LATE': ['Trễ hạn'.tr, 'danger'],
+  'LATE_WAITING': ['Trễ, chờ việc trước'.tr, 'danger'],
+  'BLOCKED': ['Bị chặn'.tr, 'danger'],
+  'DONE': ['Xong'.tr, 'success'],
+  'SKIPPED': ['Bỏ qua'.tr, ''],
 };
 
 Widget _taskTile(BuildContext c, Map<String, dynamic> t, Future<void> Function() reload) {
   final st = taskStates[t['state']] ?? ['${t['state']}', ''];
   return ListTile(
     title: Text('${t['code']} · ${t['name']}'),
-    subtitle: Text('${t['bidCode']} · Hạn ${fmtDate(t['dueDate'])}${t['note'] != null ? '\n${t['note']}' : ''}'),
+    subtitle: Text(trf('{0} · Hạn {1}{2}', [t['bidCode'], fmtDate(t['dueDate']), t['note'] != null ? '\n${t['note']}' : ''])),
     isThreeLine: t['note'] != null,
     trailing: Badge2(st[0], tone: st[1]),
     onTap: () async {

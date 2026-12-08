@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -36,7 +37,7 @@ class _BidCreateScreenState extends State<BidCreateScreen> {
 
   Future<void> _toPlan() async {
     if (!_infoOk) {
-      toast(context, 'Điền đủ tên, cấu hình, chủ đầu tư, hình thức, vùng nuôi và hạn nộp', error: true);
+      toast(context, 'Điền đủ tên, cấu hình, chủ đầu tư, hình thức, vùng nuôi và hạn nộp'.tr, error: true);
       return;
     }
     setState(() => _busy = true);
@@ -63,7 +64,7 @@ class _BidCreateScreenState extends State<BidCreateScreen> {
           'submitDeadline': isoDate(_deadline!),
           'ownerId': _owner,
           'plan': _ov,
-        }), ok: 'Đã tạo gói thầu');
+        }), ok: 'Đã tạo gói thầu'.tr);
     setState(() => _busy = false);
     if (r != null && mounted) Navigator.pop(context, '${r['code']}');
   }
@@ -83,17 +84,17 @@ class _BidCreateScreenState extends State<BidCreateScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<Session>();
     return Scaffold(
-      appBar: AppBar(title: Text('Tạo gói thầu · Bước ${_step + 1}/3')),
+      appBar: AppBar(title: Text(trf('Tạo gói thầu · Bước {0}/3', [_step + 1]))),
       body: [_info(s), _planView(), _confirm(s)][_step],
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
-            if (_step > 0) OutlinedButton(onPressed: () => setState(() => _step--), child: const Text('Quay lại')),
+            if (_step > 0) OutlinedButton(onPressed: () => setState(() => _step--), child: Text('Quay lại'.tr)),
             const Spacer(),
             FilledButton(
               onPressed: _busy ? null : [_toPlan, () => setState(() => _step = 2), _create][_step],
-              child: Text(['Tiếp: Phân công và kế hoạch', 'Tiếp: Xác nhận', 'Tạo gói'][_step]),
+              child: Text(['Tiếp: Phân công và kế hoạch'.tr, 'Tiếp: Xác nhận'.tr, 'Tạo gói'.tr][_step]),
             ),
           ]),
         ),
@@ -102,25 +103,25 @@ class _BidCreateScreenState extends State<BidCreateScreen> {
   }
 
   Widget _info(Session s) => ListView(padding: const EdgeInsets.all(16), children: [
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên gói thầu *'), maxLines: 2, onChanged: (_) => setState(() {})),
+        TextField(controller: _name, decoration: InputDecoration(labelText: 'Tên gói thầu *'.tr), maxLines: 2, onChanged: (_) => setState(() {})),
         const SizedBox(height: 12),
-        _dd('Cấu hình sản phẩm *', 'PRODUCT', _product, (v) => setState(() => _product = v)),
+        _dd('Cấu hình sản phẩm *'.tr, 'PRODUCT', _product, (v) => setState(() => _product = v)),
         const SizedBox(height: 12),
-        TextField(controller: _qty, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Số lượng')),
+        TextField(controller: _qty, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Số lượng'.tr)),
         const SizedBox(height: 12),
-        _dd('Chủ đầu tư *', 'INVESTOR', _investor, (v) => setState(() => _investor = v)),
+        _dd('Chủ đầu tư *'.tr, 'INVESTOR', _investor, (v) => setState(() => _investor = v)),
         const SizedBox(height: 12),
-        _dd('Hình thức lựa chọn nhà thầu *', 'METHOD', _method, (v) => setState(() => _method = v)),
+        _dd('Hình thức lựa chọn nhà thầu *'.tr, 'METHOD', _method, (v) => setState(() => _method = v)),
         const SizedBox(height: 12),
-        _dd('Vùng nuôi *', 'REGION', _region, (v) => setState(() => _region = v)),
+        _dd('Vùng nuôi *'.tr, 'REGION', _region, (v) => setState(() => _region = v)),
         const SizedBox(height: 12),
         if (s.canView('gdt3-gia'))
-          TextField(controller: _value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Giá trị dự kiến (đồng)')),
+          TextField(controller: _value, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Giá trị dự kiến (đồng)'.tr)),
         const SizedBox(height: 12),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Hạn nộp thầu *'),
-          subtitle: Text(_deadline == null ? 'Chưa chọn' : fmtDate(_deadline!.toIso8601String())),
+          title: Text('Hạn nộp thầu *'.tr),
+          subtitle: Text(_deadline == null ? 'Chưa chọn'.tr : fmtDate(_deadline!.toIso8601String())),
           trailing: const Icon(Icons.event),
           onTap: () async {
             final d = await showDatePicker(context: context, firstDate: DateTime.now().add(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 365)),
@@ -131,7 +132,7 @@ class _BidCreateScreenState extends State<BidCreateScreen> {
         if (s.roleCode == 'tb')
           DropdownButtonFormField<int>(
             initialValue: _owner,
-            decoration: const InputDecoration(labelText: 'Người phụ trách (NV Ban đấu thầu)'),
+            decoration: InputDecoration(labelText: 'Người phụ trách (NV Ban đấu thầu)'.tr),
             items: [for (final u in _owners) DropdownMenuItem(value: (u['id'] as num).toInt(), child: Text('${u['fullName']}'))],
             onChanged: (v) => setState(() => _owner = v),
           ),
@@ -143,27 +144,27 @@ class _BidCreateScreenState extends State<BidCreateScreen> {
     for (final t in _plan) {
       groups.putIfAbsent((t['stage'] as num).toInt(), () => []).add(t);
     }
-    const names = {0: 'GĐT0 · Khởi tạo, phân công', 1: 'GĐT1 · Tiếp nhận HSMT', 2: 'GĐT2 · Bóc tách', 3: 'GĐT3 · Lập HSDT', 4: 'GĐT4 · Duyệt và nộp', 9: 'Mua hàng PR'};
+    final names = {0: 'GĐT0 · Khởi tạo, phân công'.tr, 1: 'GĐT1 · Tiếp nhận HSMT'.tr, 2: 'GĐT2 · Bóc tách'.tr, 3: 'GĐT3 · Lập HSDT'.tr, 4: 'GĐT4 · Duyệt và nộp'.tr, 9: 'Mua hàng PR'.tr};
     return ListView(padding: const EdgeInsets.only(bottom: 12), children: [
       if (head['_budgetDays'] != null)
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Badge2('Quỹ ${head['_budgetDays']} ngày đến hạn nộp · cần ${head['_needDays']} ngày theo hạn chuẩn',
+          child: Badge2(trf('Quỹ {0} ngày đến hạn nộp · cần {1} ngày theo hạn chuẩn', [head['_budgetDays'], head['_needDays']]),
               tone: (head['_budgetDays'] as num) >= (head['_needDays'] as num) ? 'success' : 'danger'),
         ),
-      const Padding(
+      Padding(
         padding: EdgeInsets.symmetric(horizontal: 12),
-        child: Text('Việc sinh sẵn theo hạn chuẩn, tính lùi từ hạn nộp. Bỏ chọn việc không cần (trừ việc bắt buộc).', style: TextStyle(color: AppColors.text2)),
+        child: Text('Việc sinh sẵn theo hạn chuẩn, tính lùi từ hạn nộp. Bỏ chọn việc không cần (trừ việc bắt buộc).'.tr, style: TextStyle(color: AppColors.text2)),
       ),
       for (final e in groups.entries) ...[
-        Padding(padding: const EdgeInsets.fromLTRB(12, 14, 12, 4), child: Text(names[e.key] ?? '${e.key}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy))),
+        Padding(padding: const EdgeInsets.fromLTRB(12, 14, 12, 4), child: Text(names[e.key] ?? '${e.key}', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy))),
         for (final t in e.value)
           CheckboxListTile(
             dense: true,
             value: _ov[t['code']]?['skip'] != true,
             onChanged: t['required'] == true ? null : (v) => setState(() => _ov['${t['code']}'] = {...?_ov[t['code']], 'skip': v == false}),
             title: Text('${t['code']} · ${t['name']}'),
-            subtitle: Text('${roleNames[t['roleCode']] ?? t['roleCode']} · ${t['assigneeName'] ?? 'chưa có người'} · Hạn ${fmtDate(t['dueDate'])}${t['required'] == true ? ' · bắt buộc' : ''}'),
+            subtitle: Text(trf('{0} · {1} · Hạn {2}{3}', [roleNames[t['roleCode']] ?? t['roleCode'], t['assigneeName'] ?? 'chưa có người', fmtDate(t['dueDate']), t['required'] == true ? ' · bắt buộc' : ''])),
           ),
       ],
     ]);
@@ -172,17 +173,17 @@ class _BidCreateScreenState extends State<BidCreateScreen> {
   Widget _confirm(Session s) {
     final skipped = _ov.values.where((v) => v['skip'] == true).length;
     return ListView(padding: const EdgeInsets.all(16), children: [
-      KV('Tên gói', _name.text),
-      KV('Cấu hình', s.catName('PRODUCT', _product)),
-      KV('Số lượng', _qty.text),
-      KV('Chủ đầu tư', s.catName('INVESTOR', _investor)),
-      KV('Hình thức', s.catName('METHOD', _method)),
-      KV('Vùng nuôi', s.catName('REGION', _region)),
-      if (s.canView('gdt3-gia')) KV('Giá trị dự kiến', _value.text.isEmpty ? '—' : fmtMoney(num.tryParse(_value.text))),
-      KV('Hạn nộp', fmtDate(_deadline?.toIso8601String())),
-      KV('Kế hoạch', '${_plan.length - skipped} việc ($skipped việc bỏ qua)'),
+      KV('Tên gói'.tr, _name.text),
+      KV('Cấu hình'.tr, s.catName('PRODUCT', _product)),
+      KV('Số lượng'.tr, _qty.text),
+      KV('Chủ đầu tư'.tr, s.catName('INVESTOR', _investor)),
+      KV('Hình thức'.tr, s.catName('METHOD', _method)),
+      KV('Vùng nuôi'.tr, s.catName('REGION', _region)),
+      if (s.canView('gdt3-gia')) KV('Giá trị dự kiến'.tr, _value.text.isEmpty ? '—' : fmtMoney(num.tryParse(_value.text))),
+      KV('Hạn nộp'.tr, fmtDate(_deadline?.toIso8601String())),
+      KV('Kế hoạch'.tr, trf('{0} việc ({1} việc bỏ qua)', [_plan.length - skipped, skipped])),
       const SizedBox(height: 12),
-      Text(s.roleCode == 'tb' ? 'Bạn là Trưởng ban: phân công được xác nhận ngay khi tạo.' : 'Trưởng Ban đấu thầu sẽ nhận việc "Xác nhận phân công và kế hoạch".',
+      Text(s.roleCode == 'tb' ? 'Bạn là Trưởng ban: phân công được xác nhận ngay khi tạo.'.tr : 'Trưởng Ban đấu thầu sẽ nhận việc "Xác nhận phân công và kế hoạch".'.tr,
           style: const TextStyle(color: AppColors.text2)),
     ]);
   }

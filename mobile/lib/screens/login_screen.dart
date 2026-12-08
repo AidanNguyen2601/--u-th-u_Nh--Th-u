@@ -1,9 +1,12 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/session.dart';
+import '../widgets/common.dart';
+import '../widgets/lang_switch.dart';
 
 /// P01 Dang nhap + xac thuc hai lop (MFA)
 class LoginScreen extends StatefulWidget {
@@ -46,11 +49,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final r = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Địa chỉ máy chủ'),
-        content: TextField(controller: ctl, decoration: const InputDecoration(labelText: 'Ví dụ: http://192.168.1.10:8080')),
+        title: Text('Địa chỉ máy chủ'.tr),
+        content: TextField(controller: ctl, decoration: InputDecoration(labelText: 'Ví dụ: http://192.168.1.10:8080'.tr)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('Lưu')),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text('Hủy'.tr)),
+          FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: Text('Lưu'.tr)),
         ],
       ),
     );
@@ -64,6 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.navy,
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, actions: const [LangSwitch(color: Colors.white), SizedBox(width: 8)]),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -74,28 +78,27 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Icon(Icons.waves, color: AppColors.primary, size: 40),
-                    const SizedBox(height: 8),
-                    const Text('Siam Brothers', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.navy)),
-                    const Text('Quản lý đấu thầu', textAlign: TextAlign.center, style: TextStyle(color: AppColors.text2)),
+                    const Center(child: AppLogo(height: 64)),
+                    const SizedBox(height: 10),
+                    Text('Quản lý đấu thầu'.tr, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.text2)),
                     const SizedBox(height: 24),
                     if (_mfaToken == null) ...[
-                      TextField(controller: _user, decoration: const InputDecoration(labelText: 'Tên đăng nhập', prefixIcon: Icon(Icons.person_outline)), textInputAction: TextInputAction.next),
+                      TextField(controller: _user, decoration: InputDecoration(labelText: 'Tên đăng nhập'.tr, prefixIcon: Icon(Icons.person_outline)), textInputAction: TextInputAction.next),
                       const SizedBox(height: 12),
                       TextField(
                         controller: _pass,
                         obscureText: _hide,
                         onSubmitted: (_) => _submit(),
                         decoration: InputDecoration(
-                          labelText: 'Mật khẩu',
+                          labelText: 'Mật khẩu'.tr,
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(icon: Icon(_hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => _hide = !_hide)),
                         ),
                       ),
                     ] else ...[
-                      const Text('Xác thực hai lớp', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text('Xác thực hai lớp'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
-                      const Text('Nhập mã 6 số trong ứng dụng xác thực của bạn.', style: TextStyle(color: AppColors.text2)),
+                      Text('Nhập mã 6 số trong ứng dụng xác thực của bạn.'.tr, style: TextStyle(color: AppColors.text2)),
                       const SizedBox(height: 12),
                       TextField(
                         controller: _otp,
@@ -103,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         keyboardType: TextInputType.number,
                         maxLength: 6,
                         onSubmitted: (_) => _submit(),
-                        decoration: const InputDecoration(labelText: 'Mã xác thực', prefixIcon: Icon(Icons.verified_user_outlined)),
+                        decoration: InputDecoration(labelText: 'Mã xác thực'.tr, prefixIcon: Icon(Icons.verified_user_outlined)),
                       ),
                     ],
                     if (_error != null) ...[
@@ -116,15 +119,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
                       child: _busy
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : Text(_mfaToken == null ? 'Đăng nhập' : 'Xác nhận'),
+                          : Text(_mfaToken == null ? 'Đăng nhập'.tr : 'Xác nhận'.tr),
                     ),
                     if (_mfaToken != null)
-                      TextButton(onPressed: () => setState(() => _mfaToken = null), child: const Text('Quay lại')),
+                      TextButton(onPressed: () => setState(() => _mfaToken = null), child: Text('Quay lại'.tr)),
                     const SizedBox(height: 8),
                     TextButton.icon(
                       onPressed: _server,
                       icon: const Icon(Icons.dns_outlined, size: 16),
-                      label: Text('Máy chủ: ${Api.I.baseUrl}', style: const TextStyle(fontSize: 12)),
+                      label: Text(trf('Máy chủ: {0}', [Api.I.baseUrl]), style: const TextStyle(fontSize: 12)),
                     ),
                   ]),
                 ),

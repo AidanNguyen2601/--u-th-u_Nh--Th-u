@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -79,7 +80,7 @@ class Api {
     try {
       r = await f().timeout(const Duration(seconds: 30));
     } catch (e) {
-      throw ApiError(0, 'Không kết nối được máy chủ ($baseUrl). Kiểm tra mạng hoặc địa chỉ máy chủ.');
+      throw ApiError(0, trf('Không kết nối được máy chủ ({0}). Kiểm tra mạng hoặc địa chỉ máy chủ.', [baseUrl]));
     }
     final text = utf8.decode(r.bodyBytes);
     dynamic data;
@@ -92,7 +93,7 @@ class Api {
     }
     if (r.statusCode >= 200 && r.statusCode < 300) return data;
     if (r.statusCode == 401 && token != null) onUnauthorized?.call();
-    final msg = data is Map && data['message'] != null ? '${data['message']}' : 'Lỗi ${r.statusCode}';
+    final msg = data is Map && data['message'] != null ? '${data['message']}' : trf('Lỗi {0}', [r.statusCode]);
     throw ApiError(r.statusCode, msg);
   }
 
@@ -101,7 +102,7 @@ class Api {
     final q = <String, dynamic>{...?query, 'access_token': token};
     final u = uri(path, q);
     if (!await launchUrl(u, mode: LaunchMode.externalApplication)) {
-      throw ApiError(0, 'Không mở được liên kết tải về');
+      throw ApiError(0, 'Không mở được liên kết tải về'.tr);
     }
   }
 }

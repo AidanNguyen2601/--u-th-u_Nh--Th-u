@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
@@ -82,9 +83,9 @@ class StageChip extends StatelessWidget {
     final flag = bid['flag'] as Map?;
     final closed = bid['status'] == 'DONG';
     return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      Text('GĐT${bid['stage']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.navy)),
+      Text(trf('GĐT{0}', [bid['stage']]), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.navy)),
       StageBar(stage: bid['stage'] ?? 1, status: bid['status'] ?? 'DANG', subStatus: bid['subStatus'], tone: v['tone']),
-      Badge2(closed ? 'Đã đóng' : '${v['label'] ?? ''}', tone: closed ? '' : v['tone'], icon: toneIcon(closed ? '' : v['tone'])),
+      Badge2(closed ? 'Đã đóng'.tr : '${v['label'] ?? ''}', tone: closed ? '' : v['tone'], icon: toneIcon(closed ? '' : v['tone'])),
       if (!compact && v['holderName'] != null)
         Text('· ${v['holderName']}', style: const TextStyle(fontSize: 12, color: AppColors.text2)),
       if (flag != null) Badge2('${flag['short']}', tone: flag['tone'], icon: flag['key'] == 'late' ? Icons.warning_amber : Icons.schedule),
@@ -95,12 +96,12 @@ class StageChip extends StatelessWidget {
 /// Dong trung tinh khi khong co quyen (khong lo ten muc nhay cam)
 class Restricted extends StatelessWidget {
   final String text;
-  const Restricted([this.text = 'Giới hạn theo quyền', Key? key]) : super(key: key);
+  const Restricted([this.text = '', Key? key]) : super(key: key);
   @override
   Widget build(BuildContext context) => Row(children: [
         const Icon(Icons.lock_outline, size: 16, color: AppColors.text2),
         const SizedBox(width: 6),
-        Text(text, style: const TextStyle(color: AppColors.text2)),
+        Text(text.isEmpty ? 'Giới hạn theo quyền'.tr : text, style: const TextStyle(color: AppColors.text2)),
       ]);
 }
 
@@ -123,7 +124,7 @@ class SectionCard extends StatelessWidget {
           Row(children: [
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.navy)),
+              Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.navy)),
               if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 12, color: AppColors.text2)),
             ])),
             ...actions,
@@ -181,10 +182,10 @@ class ErrorView extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(forbidden ? Icons.lock_outline : Icons.cloud_off, size: 48, color: const Color(0xFFB4BFCC)),
           const SizedBox(height: 8),
-          Text(forbidden ? 'Bạn chưa có quyền' : 'Có lỗi xảy ra', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(forbidden ? 'Bạn chưa có quyền'.tr : 'Có lỗi xảy ra'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text('$error', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.text2)),
-          if (onRetry != null) ...[const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: const Text('Thử lại'))],
+          if (onRetry != null) ...[const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: Text('Thử lại'.tr))],
         ]),
       ),
     );
@@ -245,18 +246,19 @@ Future<T?> run<T>(BuildContext context, Future<T> Function() f, {String? ok}) as
   }
 }
 
-Future<bool> confirm(BuildContext context, String title, String body, {String ok = 'Đồng ý', bool danger = false}) async {
+Future<bool> confirm(BuildContext context, String title, String body, {String? ok, bool danger = false}) async {
+  ok ??= 'Đồng ý'.tr;
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),
       content: Text(body),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Hủy')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Hủy'.tr)),
         FilledButton(
           style: danger ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
           onPressed: () => Navigator.pop(c, true),
-          child: Text(ok),
+          child: Text(ok!),
         ),
       ],
     ),
@@ -265,7 +267,8 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
 }
 
 /// Hop thoai nhap van ban
-Future<String?> promptText(BuildContext context, String title, {String label = 'Ghi chú', bool required = false, String? initial}) async {
+Future<String?> promptText(BuildContext context, String title, {String? label, bool required = false, String? initial}) async {
+  label ??= 'Ghi chú'.tr;
   final ctl = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
@@ -273,13 +276,13 @@ Future<String?> promptText(BuildContext context, String title, {String label = '
       title: Text(title),
       content: TextField(controller: ctl, autofocus: true, maxLines: 3, decoration: InputDecoration(labelText: label)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Hủy')),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text('Hủy'.tr)),
         FilledButton(
           onPressed: () {
             if (required && ctl.text.trim().isEmpty) return;
             Navigator.pop(c, ctl.text.trim());
           },
-          child: const Text('Xác nhận'),
+          child: Text('Xác nhận'.tr),
         ),
       ],
     ),
@@ -294,7 +297,7 @@ class SimpleTable extends StatelessWidget {
   const SimpleTable({super.key, required this.headers, required this.rows, this.numeric});
   @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) return const Padding(padding: EdgeInsets.all(8), child: Text('Không có dữ liệu', style: TextStyle(color: AppColors.text2)));
+    if (rows.isEmpty) return Padding(padding: EdgeInsets.all(8), child: Text('Không có dữ liệu'.tr, style: TextStyle(color: AppColors.text2)));
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
@@ -302,12 +305,33 @@ class SimpleTable extends StatelessWidget {
         dataRowMinHeight: 32,
         dataRowMaxHeight: 52,
         columnSpacing: 18,
-        headingTextStyle: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy, fontSize: 12),
+        headingTextStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy, fontSize: 12),
         dataTextStyle: const TextStyle(fontSize: 12, color: Colors.black87),
         columns: [
           for (var i = 0; i < headers.length; i++) DataColumn(label: Text(headers[i]), numeric: numeric != null && numeric![i]),
         ],
         rows: [for (final r in rows) DataRow(cells: [for (final c in r) DataCell(ConstrainedBox(constraints: const BoxConstraints(maxWidth: 260), child: Text(c)))])],
+      ),
+    );
+  }
+}
+
+/// Logo Siam Brothers. iconOnly: chi lay phan bieu tuong (chim + mat troi) ben trai, dung cho menu thu gon
+class AppLogo extends StatelessWidget {
+  final double height;
+  final bool iconOnly;
+  const AppLogo({super.key, this.height = 40, this.iconOnly = false});
+  @override
+  Widget build(BuildContext context) {
+    final img = Image.asset('assets/logo.png', height: height, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
+    if (!iconOnly) return img;
+    // Anh 236x70, bieu tuong chiem ~30% ben trai: giu nguyen kich thuoc anh roi cat lay phan trai
+    final full = height * 236 / 70;
+    return SizedBox(
+      width: full * 0.3,
+      height: height,
+      child: ClipRect(
+        child: OverflowBox(alignment: Alignment.centerLeft, minWidth: full, maxWidth: full, child: img),
       ),
     );
   }

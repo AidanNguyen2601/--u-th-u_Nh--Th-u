@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +15,8 @@ class ReportsScreen extends StatelessWidget {
     'OVERVIEW': Icons.dashboard_outlined, 'BID_GRID': Icons.table_chart_outlined, 'WIN_RATE': Icons.emoji_events_outlined,
     'STAGE_TIME': Icons.timelapse, 'APPROVAL_TIME': Icons.how_to_reg_outlined, 'WORKLOAD': Icons.groups_outlined,
     'PRODUCTION_LOAD': Icons.factory_outlined, 'PR_STATUS': Icons.inventory_2_outlined, 'CAPABILITY_EXPIRY': Icons.verified_outlined,
+    'MONTHLY_ACTIVITY': Icons.calendar_month_outlined, 'INVESTOR_SUMMARY': Icons.account_balance_outlined,
+    'REGION_PRODUCT': Icons.public_outlined, 'DEADLINE_SCHEDULE': Icons.event_note_outlined,
   };
 
   @override
@@ -22,16 +25,16 @@ class ReportsScreen extends StatelessWidget {
       load: () => Api.I.get('/reports'),
       builder: (c, d, _) {
         final l = List<Map<String, dynamic>>.from(d);
-        if (l.isEmpty) return ListView(children: const [EmptyView('Vai của bạn chưa được cấp báo cáo nào')]);
+        if (l.isEmpty) return ListView(children: [EmptyView('Vai của bạn chưa được cấp báo cáo nào'.tr)]);
         return ListView(padding: const EdgeInsets.symmetric(vertical: 6), children: [
           for (final r in l)
             Card(
               margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: ListTile(
                 leading: Icon(icons[r['code']] ?? Icons.insert_chart_outlined, color: AppColors.primary),
-                title: Text('${r['name']}'),
-                subtitle: Text('${r['description'] ?? ''}'),
-                trailing: Badge2(r['canExport'] == true ? 'Xem, xuất' : 'Chỉ xem', tone: r['canExport'] == true ? 'success' : ''),
+                title: Text(reportName(r)),
+                subtitle: Text(reportDesc(r)),
+                trailing: Badge2(r['canExport'] == true ? 'Xem, xuất'.tr : 'Chỉ xem'.tr, tone: r['canExport'] == true ? 'success' : ''),
                 onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ReportView(report: r))),
               ),
             ),
@@ -65,7 +68,7 @@ class _ReportViewState extends State<ReportView> {
             _selCols = _gridCols.where((c) => c['default'] == true).map((c) => '${c['key']}').toSet();
           }));
     }
-    if (code == 'WIN_RATE') _p['year'] = '${DateTime.now().year}';
+    if (code == 'WIN_RATE' || code == 'MONTHLY_ACTIVITY') _p['year'] = '${DateTime.now().year}';
   }
 
   Map<String, String> get _query => {..._p, if (code == 'BID_GRID' && _selCols.isNotEmpty) 'cols': _gridCols.where((c) => _selCols.contains(c['key'])).map((c) => c['key']).join(',')};
@@ -75,13 +78,13 @@ class _ReportViewState extends State<ReportView> {
     final canExport = widget.report['canExport'] == true;
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.report['name']}'),
+        title: Text(reportName(widget.report)),
         actions: [
-          IconButton(icon: const Icon(Icons.filter_alt_outlined), tooltip: 'Lọc', onPressed: _filters),
+          IconButton(icon: const Icon(Icons.filter_alt_outlined), tooltip: 'Lọc'.tr, onPressed: _filters),
           if (canExport)
             PopupMenuButton<String>(
               icon: const Icon(Icons.download),
-              tooltip: 'Xuất báo cáo',
+              tooltip: 'Xuất báo cáo'.tr,
               onSelected: (f) => run(context, () => Api.I.openDownload('/reports/$code/export', {..._query, 'format': f})),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'xlsx', child: ListTile(leading: Icon(Icons.grid_on), title: Text('Excel (.xlsx)'))),
@@ -105,7 +108,7 @@ class _ReportViewState extends State<ReportView> {
     final notes = List<String>.from(r['notes'] ?? const []);
     return ListView(padding: const EdgeInsets.all(12), children: [
       if (r['subtitle'] != null) Text('${r['subtitle']}', style: const TextStyle(color: AppColors.text2)),
-      Text('Lập lúc ${fmtDateTime(r['generatedAt'])}', style: const TextStyle(color: AppColors.text2, fontSize: 12)),
+      Text(trf('Lập lúc {0}', [fmtDateTime(r['generatedAt'])]), style: const TextStyle(color: AppColors.text2, fontSize: 12)),
       const SizedBox(height: 8),
       if (kpis.isNotEmpty)
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -118,14 +121,14 @@ class _ReportViewState extends State<ReportView> {
                 Text('${k['label']}', style: const TextStyle(fontSize: 12, color: AppColors.text2)),
                 const SizedBox(height: 4),
                 Text(k['type'] == 'money' ? fmtMoneyShort(k['value']) : fmtCell(k['value'], '${k['type']}'),
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.navy)),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.navy)),
                 if (k['hint'] != null) Text('${k['hint']}', style: const TextStyle(fontSize: 11, color: AppColors.text2)),
               ]),
             ),
         ]),
       for (final s in sections) ...[
         const SizedBox(height: 14),
-        if (s['title'] != null) Text('${s['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.primary)),
+        if (s['title'] != null) Text('${s['title']}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.primary)),
         const SizedBox(height: 6),
         Card(child: _table(s)),
       ],
@@ -144,7 +147,7 @@ class _ReportViewState extends State<ReportView> {
       rows: [
         for (final r in rows) [for (final c in cols) fmtCell(r[c['key']], '${c['type']}')],
         if (totals != null && totals.isNotEmpty)
-          [for (var i = 0; i < cols.length; i++) totals.containsKey(cols[i]['key']) ? fmtCell(totals[cols[i]['key']], '${cols[i]['type']}') : (i == 0 ? 'Tổng' : '')],
+          [for (var i = 0; i < cols.length; i++) totals.containsKey(cols[i]['key']) ? fmtCell(totals[cols[i]['key']], '${cols[i]['type']}') : (i == 0 ? 'Tổng'.tr : '')],
       ],
     );
   }
@@ -157,34 +160,60 @@ class _ReportViewState extends State<ReportView> {
       useSafeArea: true,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Bộ lọc', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          Text('Bộ lọc'.tr, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
-          if (code == 'WIN_RATE')
+          if (code == 'WIN_RATE' || code == 'MONTHLY_ACTIVITY')
             DropdownButtonFormField<String>(
               initialValue: _p['year'],
-              decoration: const InputDecoration(labelText: 'Năm'),
+              decoration: InputDecoration(labelText: 'Năm'.tr),
               items: [for (var y = DateTime.now().year; y >= DateTime.now().year - 4; y--) DropdownMenuItem(value: '$y', child: Text('$y'))],
               onChanged: (v) => set(() => _p['year'] = v ?? ''),
             ),
-          if (code == 'CAPABILITY_EXPIRY')
-            TextFormField(initialValue: _p['days'] ?? '60', decoration: const InputDecoration(labelText: 'Trong số ngày tới'), keyboardType: TextInputType.number, onChanged: (v) => _p['days'] = v),
+          if (code == 'CAPABILITY_EXPIRY' || code == 'DEADLINE_SCHEDULE')
+            TextFormField(initialValue: _p['days'] ?? '60', decoration: InputDecoration(labelText: 'Trong số ngày tới'.tr), keyboardType: TextInputType.number, onChanged: (v) => _p['days'] = v),
+          if (code != 'CAPABILITY_EXPIRY' && code != 'DEADLINE_SCHEDULE') ...[
+            const SizedBox(height: 10),
+            Text('Hạn nộp thầu'.tr, style: TextStyle(fontSize: 12, color: AppColors.text2)),
+            const SizedBox(height: 4),
+            Row(children: [
+              for (final f in [['from', 'Từ ngày'.tr], ['to', 'Đến ngày'.tr]]) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.event, size: 16),
+                    label: Text(_p[f[0]]?.isNotEmpty == true ? fmtDate(_p[f[0]]) : f[1]),
+                    onPressed: () async {
+                      final d = await showDatePicker(
+                        context: c,
+                        initialDate: DateTime.tryParse(_p[f[0]] ?? '') ?? DateTime.now(),
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2035),
+                      );
+                      if (d != null) set(() => _p[f[0]] = d.toIso8601String().substring(0, 10));
+                    },
+                  ),
+                ),
+                if (f[0] == 'from') const SizedBox(width: 8),
+              ],
+              IconButton(tooltip: 'Bỏ lọc ngày'.tr, icon: const Icon(Icons.clear), onPressed: () => set(() => _p..remove('from')..remove('to'))),
+            ]),
+          ],
           if (code != 'CAPABILITY_EXPIRY') ...[
-            for (final t in const [['region', 'REGION', 'Vùng nuôi'], ['investor', 'INVESTOR', 'Chủ đầu tư'], ['method', 'METHOD', 'Hình thức']])
+            for (final t in [['region', 'REGION', 'Vùng nuôi'.tr], ['investor', 'INVESTOR', 'Chủ đầu tư'.tr], ['method', 'METHOD', 'Hình thức'.tr]])
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: DropdownButtonFormField<String>(
                   initialValue: _p[t[0]] ?? '',
                   isExpanded: true,
                   decoration: InputDecoration(labelText: t[2]),
-                  items: [const DropdownMenuItem(value: '', child: Text('Tất cả')), for (final i in s.cat(t[1])) DropdownMenuItem(value: '${i['code']}', child: Text('${i['name']}'))],
+                  items: [DropdownMenuItem(value: '', child: Text('Tất cả'.tr)), for (final i in s.cat(t[1])) DropdownMenuItem(value: '${i['code']}', child: Text('${i['name']}'))],
                   onChanged: (v) => set(() => _p[t[0]] = v ?? ''),
                 ),
               ),
           ],
           if (code == 'BID_GRID' && _gridCols.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Text('Cột hiển thị', style: TextStyle(fontWeight: FontWeight.w700)),
-            const Text('Cột giá, hiệu quả chỉ có khi vai được cấp quyền', style: TextStyle(fontSize: 12, color: AppColors.text2)),
+            Text('Cột hiển thị'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
+            Text('Cột giá, hiệu quả chỉ có khi vai được cấp quyền'.tr, style: TextStyle(fontSize: 12, color: AppColors.text2)),
             Wrap(spacing: 6, children: [
               for (final col in _gridCols)
                 FilterChip(
@@ -195,7 +224,7 @@ class _ReportViewState extends State<ReportView> {
             ]),
           ],
           const SizedBox(height: 16),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Áp dụng')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('Áp dụng'.tr)),
         ]),
       ),
     );
