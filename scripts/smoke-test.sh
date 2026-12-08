@@ -34,7 +34,7 @@ check "Sai mat khau bi tu choi" "$(curl -s -o /dev/null -w '%{http_code}' -X POS
 check "Tai khoan bi khoa khong vao duoc" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/auth/login" -H 'Content-Type: application/json' -d "{\"username\":\"ntoanh\",\"password\":\"$PW\"}")" "401"
 
 echo "== Lop 1: quyen theo chuc nang (menu, trang)"
-check "Menu NV" "$(get $NV /auth/me | jq -c '.menu')" '["tasks","bids","pr","library","reports"]'
+check "Menu NV" "$(get $NV /auth/me | jq -c '.menu')" '["dashboard","tasks","bids","pr","library","reports"]'
 check "Menu Quan tri IT" "$(get $IT /auth/me | jq -c '.menu')" '["tasks","admin"]'
 check "IT khong vao danh sach goi" "$(code $IT /bids)" "403"
 check "NV khong vao Quan tri" "$(code $NV /admin/users)" "403"
@@ -95,6 +95,24 @@ for F in xlsx pdf csv; do
   check "Giam doc xuat Chi tiet goi thau .$F" "$(code $GD "/reports/BID_GRID/export?format=$F")" "200"
 done
 check "Cot gia khong co trong luoi cua Nha may (khong lo ten)" "$(get $NM /reports/BID_GRID/columns 2>/dev/null | jq -r 'if type=="array" then ([.[].key] | index("bidPrice") == null) else "forbidden" end')" "forbidden"
+# Bao cao chuan bo sung (V3)
+for R in MONTHLY_ACTIVITY INVESTOR_SUMMARY REGION_PRODUCT DEADLINE_SCHEDULE; do
+  for F in xlsx pdf csv; do
+    check "Truong ban xuat $R .$F" "$(code $TB "/reports/$R/export?format=$F")" "200"
+  done
+done
+check "NV xem Hoat dong theo thang" "$(code $NV /reports/MONTHLY_ACTIVITY)" "200"
+check "NV khong xuat Hoat dong theo thang" "$(code $NV '/reports/MONTHLY_ACTIVITY/export?format=xlsx')" "403"
+check "R&D xem Lich han nop" "$(code $RD /reports/DEADLINE_SCHEDULE)" "200"
+check "R&D khong xem Tong hop chu dau tu" "$(code $RD /reports/INVESTOR_SUMMARY)" "403"
+check "Nha may xem Vung nuoi, khong co cot gia tri" "$(get $NM /reports/REGION_PRODUCT | jq -r '[.sections[0].cols[].key] | index("value") == null')" "true"
+
+echo "== Dashboard"
+check "NV mo dashboard" "$(get $NV /dashboard | jq -r '.kpis.active | type')" "number"
+check "Truong ban thay gia tri pipeline" "$(get $TB /dashboard | jq -r '.money and (.kpis.pipeline != null)')" "true"
+check "Nha may khong thay so tien tren dashboard" "$(get $NM /dashboard | jq -r '.money == false and (.kpis | has("pipeline") | not)')" "true"
+check "Dashboard co du 5 giai doan, 12 thang" "$(get $TB /dashboard | jq -r '"\(.byStage | length)/\(.monthly | length)"')" "5/12"
+check "Quan tri IT khong mo dashboard" "$(code $IT /dashboard)" "403"
 
 echo "== Quan tri: tao tai khoan, doi quyen"
 U=$(post $IT /admin/users '{"username":"kt.test","fullName":"Kiem Thu","roleId":3,"departmentId":2}')

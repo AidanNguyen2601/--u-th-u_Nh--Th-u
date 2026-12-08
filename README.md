@@ -97,8 +97,14 @@ Quản trị IT đổi được toàn bộ bảng này trong app (Quản trị �
 ## 4. App Flutter
 
 Cùng một mã nguồn cho ra hai bản:
-- **Bản web**: đầy đủ chức năng theo vai, menu bên trái.
+- **Bản web**: đầy đủ chức năng theo vai. Menu mở rộng hoặc thu gọn được (nút ☰ trên thanh tiêu đề). Mục **Giao diện** cho mỗi người tự chọn vị trí menu (trái / phải / trên / dưới), nền menu (tối / sáng), tông màu (6 bộ) và cỡ chữ. Cấu hình được lưu trên trình duyệt đó. Logo nằm ở `mobile/assets/logo.png`.
 - **App điện thoại (Android/iOS)**: chỉ dùng để phê duyệt. Có màn Phê duyệt (Chờ tôi duyệt / Đã xử lý), thông báo và tài khoản. Hồ sơ gói thầu chỉ xem, chỉ có nút Duyệt / Trả lại. Muốn xem thử giao diện này trên web thì thêm `--dart-define=APPROVAL_ONLY=true` khi build.
+
+**Song ngữ Việt / Anh**: bấm lá cờ trên thanh tiêu đề hoặc ở màn đăng nhập. Câu chữ trong app viết bằng tiếng Việt kèm `.tr` (hoặc `trf('… {0} …', [giá trị])` khi có tham số). Bản dịch tiếng Anh nằm ở `mobile/lib/core/i18n_en.dart`. Thêm câu mới thì thêm một dòng vào file đó; câu nào chưa có bản dịch sẽ hiện tiếng Việt. Dữ liệu do máy chủ trả về (tên gói, trạng thái, nội dung báo cáo) hiện vẫn là tiếng Việt.
+
+**Dashboard** (mục Tổng quan, `/api/dashboard`): chỉ số chính, gói theo giai đoạn, kết quả 12 tháng, chủ đầu tư, hạn nộp sắp tới, kết quả gần đây. Số liệu theo vùng dữ liệu của người xem; số tiền chỉ hiện với vai có quyền khu Giá.
+
+**Báo cáo chuẩn** (13 báo cáo, xuất Excel / PDF / CSV theo quyền): ngoài 9 báo cáo ban đầu, migration `V3__standard_reports.sql` thêm Hoạt động dự thầu theo tháng, Tổng hợp theo chủ đầu tư, Tổng hợp theo vùng nuôi và cấu hình, Lịch hạn nộp thầu. Bộ lọc báo cáo có thêm khoảng ngày theo hạn nộp.
 
 Máy chưa cần cài Flutter: build bằng Docker.
 

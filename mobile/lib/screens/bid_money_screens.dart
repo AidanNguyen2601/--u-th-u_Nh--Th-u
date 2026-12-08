@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -53,22 +54,22 @@ class _PriceEditorState extends State<PriceEditor> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Bảng giá · ${widget.code}')),
+      appBar: AppBar(title: Text(trf('Bảng giá · {0}', [widget.code]))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         for (var i = 0; i < _rows.length; i++) _rowCard(i),
-        TextButton.icon(onPressed: () => setState(() => _rows.add(_Row())), icon: const Icon(Icons.add), label: const Text('Thêm hạng mục')),
+        TextButton.icon(onPressed: () => setState(() => _rows.add(_Row())), icon: const Icon(Icons.add), label: Text('Thêm hạng mục'.tr)),
       ]),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
-            Expanded(child: Text('Tổng: ${fmtMoney(_total)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+            Expanded(child: Text(trf('Tổng: {0}', [fmtMoney(_total)]), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
             FilledButton(
               onPressed: () async {
-                final r = await run(context, () => Api.I.put('/bids/${widget.code}/price', {'items': _rows.map((x) => x.toJson()).toList()}), ok: 'Đã lưu bảng giá');
+                final r = await run(context, () => Api.I.put('/bids/${widget.code}/price', {'items': _rows.map((x) => x.toJson()).toList()}), ok: 'Đã lưu bảng giá'.tr);
                 if (r != null && context.mounted) Navigator.pop(context, true);
               },
-              child: const Text('Lưu phiên bản mới'),
+              child: Text('Lưu phiên bản mới'.tr),
             ),
           ]),
         ),
@@ -83,18 +84,18 @@ class _PriceEditorState extends State<PriceEditor> {
         padding: const EdgeInsets.all(10),
         child: Column(children: [
           Row(children: [
-            Expanded(child: TextField(controller: r.name, decoration: const InputDecoration(labelText: 'Hạng mục'))),
+            Expanded(child: TextField(controller: r.name, decoration: InputDecoration(labelText: 'Hạng mục'.tr))),
             IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _rows.removeAt(i))),
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            SizedBox(width: 70, child: TextField(controller: r.unit, decoration: const InputDecoration(labelText: 'ĐVT'))),
+            SizedBox(width: 70, child: TextField(controller: r.unit, decoration: InputDecoration(labelText: 'ĐVT'.tr))),
             const SizedBox(width: 8),
             SizedBox(width: 80, child: TextField(controller: r.qty, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'SL'), onChanged: (_) => setState(() {}))),
             const SizedBox(width: 8),
-            Expanded(child: TextField(controller: r.unitPrice, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Đơn giá (đồng)'), onChanged: (_) => setState(() {}))),
+            Expanded(child: TextField(controller: r.unitPrice, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Đơn giá (đồng)'.tr), onChanged: (_) => setState(() {}))),
           ]),
-          Align(alignment: Alignment.centerRight, child: Text('Thành tiền: ${fmtMoney(r.amount)}', style: const TextStyle(color: AppColors.text2))),
+          Align(alignment: Alignment.centerRight, child: Text(trf('Thành tiền: {0}', [fmtMoney(r.amount)]), style: const TextStyle(color: AppColors.text2))),
         ]),
       ),
     );
@@ -135,7 +136,7 @@ class _CostEditorState extends State<CostEditor> {
       for (final g in groups) {
         final r = _Row()..group = '${g['code']}';
         r.name.text = '${g['name']}';
-        r.unit.text = 'gói';
+        r.unit.text = 'gói'.tr;
         r.qty.text = '1';
         _rows.add(r);
       }
@@ -145,16 +146,16 @@ class _CostEditorState extends State<CostEditor> {
     final margin = price == 0 ? 0 : (price - total) * 100 / price;
     final min = (widget.hq?['threshold']?['min'] as num?) ?? 12;
     return Scaffold(
-      appBar: AppBar(title: Text('Hiệu quả kinh doanh · ${widget.code}')),
+      appBar: AppBar(title: Text(trf('Hiệu quả kinh doanh · {0}', [widget.code]))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(children: [
-              KV('Giá dùng để tính', '${fmtMoney(price)} (${widget.hq?['priceSource'] ?? ''})'),
-              KV('Tổng chi phí', fmtMoney(total)),
-              KV('Lợi nhuận', fmtMoney(price - total)),
-              KV('Biên', null, child: Badge2('${margin.toStringAsFixed(1)}% (ngưỡng $min%)', tone: margin >= min + 2 ? 'success' : margin >= min ? 'warning' : 'danger')),
+              KV('Giá dùng để tính'.tr, '${fmtMoney(price)} (${widget.hq?['priceSource'] ?? ''})'),
+              KV('Tổng chi phí'.tr, fmtMoney(total)),
+              KV('Lợi nhuận'.tr, fmtMoney(price - total)),
+              KV('Biên'.tr, null, child: Badge2(trf('{0}% (ngưỡng {1}%)', [margin.toStringAsFixed(1), min]), tone: margin >= min + 2 ? 'success' : margin >= min ? 'warning' : 'danger')),
             ]),
           ),
         ),
@@ -170,20 +171,20 @@ class _CostEditorState extends State<CostEditor> {
                     onChanged: (v) => setState(() => _rows[i].group = v ?? 'A'),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: _rows[i].name, decoration: const InputDecoration(labelText: 'Hạng mục chi phí'))),
+                  Expanded(child: TextField(controller: _rows[i].name, decoration: InputDecoration(labelText: 'Hạng mục chi phí'.tr))),
                   IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _rows.removeAt(i))),
                 ]),
                 const SizedBox(height: 8),
                 Row(children: [
-                  SizedBox(width: 80, child: TextField(controller: _rows[i].qty, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Khối lượng'), onChanged: (_) => setState(() {}))),
+                  SizedBox(width: 80, child: TextField(controller: _rows[i].qty, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Khối lượng'.tr), onChanged: (_) => setState(() {}))),
                   const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: _rows[i].unitPrice, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Đơn giá (đồng)'), onChanged: (_) => setState(() {}))),
+                  Expanded(child: TextField(controller: _rows[i].unitPrice, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Đơn giá (đồng)'.tr), onChanged: (_) => setState(() {}))),
                 ]),
               ]),
             ),
           ),
-        TextButton.icon(onPressed: () => setState(() => _rows.add(_Row()..group = 'H')), icon: const Icon(Icons.add), label: const Text('Thêm dòng chi phí')),
-        TextField(controller: _expl, maxLines: 3, decoration: const InputDecoration(labelText: 'Giải trình (bắt buộc khi biên dưới ngưỡng)')),
+        TextButton.icon(onPressed: () => setState(() => _rows.add(_Row()..group = 'H')), icon: const Icon(Icons.add), label: Text('Thêm dòng chi phí'.tr)),
+        TextField(controller: _expl, maxLines: 3, decoration: InputDecoration(labelText: 'Giải trình (bắt buộc khi biên dưới ngưỡng)'.tr)),
       ]),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -193,10 +194,10 @@ class _CostEditorState extends State<CostEditor> {
               final r = await run(context, () => Api.I.put('/bids/${widget.code}/cost', {
                     'rows': _rows.map((x) => x.toJson(withGroup: true)).toList(),
                     'explanation': _expl.text.trim().isEmpty ? null : _expl.text.trim(),
-                  }), ok: 'Đã lưu chi phí');
+                  }), ok: 'Đã lưu chi phí'.tr);
               if (r != null && context.mounted) Navigator.pop(context, true);
             },
-            child: const Text('Lưu chi phí'),
+            child: Text('Lưu chi phí'.tr),
           ),
         ),
       ),

@@ -1,11 +1,13 @@
+import 'i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Mau thuong hieu Siam (prototype: xanh #2A6DB4, navy #0F2540)
+/// Mau thuong hieu Siam (prototype: xanh #2A6DB4, navy #0F2540).
+/// primary/navy/accent doi theo bo mau nguoi dung chon (xem core/ui_prefs.dart)
 class AppColors {
-  static const primary = Color(0xFF2A6DB4);
-  static const navy = Color(0xFF0F2540);
-  static const accent = Color(0xFF6FA9DB);
+  static Color primary = const Color(0xFF2A6DB4);
+  static Color navy = const Color(0xFF0F2540);
+  static Color accent = const Color(0xFF6FA9DB);
   static const bg = Color(0xFFF1F4F8);
   static const border = Color(0xFFE4E9EF);
   static const text2 = Color(0xFF4D5D73);
@@ -46,15 +48,15 @@ String fmtMoney(dynamic v) {
   if (v == null) return '—';
   final n = v is num ? v : num.tryParse('$v');
   if (n == null) return '$v';
-  return '${_money.format(n)} đ';
+  return trf('{0} đ', [_money.format(n)]);
 }
 
 /// Ty dong / trieu dong de doc nhanh
 String fmtMoneyShort(dynamic v) {
   final n = v is num ? v : num.tryParse('${v ?? ''}');
   if (n == null) return '—';
-  if (n.abs() >= 1e9) return '${(n / 1e9).toStringAsFixed(2).replaceAll('.', ',')} tỷ';
-  if (n.abs() >= 1e6) return '${(n / 1e6).toStringAsFixed(0)} triệu';
+  if (n.abs() >= 1e9) return trf('{0} tỷ', [(n / 1e9).toStringAsFixed(2).replaceAll('.', ',')]);
+  if (n.abs() >= 1e6) return trf('{0} triệu', [(n / 1e6).toStringAsFixed(0)]);
   return fmtMoney(n);
 }
 
@@ -94,24 +96,24 @@ String fmtCell(dynamic v, String type) {
   }
 }
 
-const roleNames = {
-  'nv': 'NV Ban đấu thầu',
-  'tb': 'Trưởng Ban đấu thầu',
+Map<String, String> get roleNames => {
+  'nv': 'NV Ban đấu thầu'.tr,
+  'tb': 'Trưởng Ban đấu thầu'.tr,
   'rd': 'R&D',
-  'nm': 'Nhà máy',
-  'vt': 'Vận tải',
-  'mh': 'Mua hàng',
+  'nm': 'Nhà máy'.tr,
+  'vt': 'Vận tải'.tr,
+  'mh': 'Mua hàng'.tr,
   'qc': 'QA/QC',
-  'gd': 'Giám đốc',
-  'ct': 'Chủ tịch',
-  'it': 'Quản trị IT',
+  'gd': 'Giám đốc'.tr,
+  'ct': 'Chủ tịch'.tr,
+  'it': 'Quản trị IT'.tr,
 };
 
-const scopeNames = {
-  'ALL': 'Tất cả gói',
-  'DEPT': 'Gói của phòng ban',
-  'OWN': 'Chỉ gói mình phụ trách / tham gia',
-  'NONE': 'Không xem gói',
+Map<String, String> get scopeNames => {
+  'ALL': 'Tất cả gói'.tr,
+  'DEPT': 'Gói của phòng ban'.tr,
+  'OWN': 'Chỉ gói mình phụ trách / tham gia'.tr,
+  'NONE': 'Không xem gói'.tr,
 };
 
-const levelNames = {'NONE': 'Không', 'VIEW': 'Xem', 'EDIT': 'Sửa', 'EXPORT': 'Xuất'};
+Map<String, String> get levelNames => {'NONE': 'Không'.tr, 'VIEW': 'Xem'.tr, 'EDIT': 'Sửa'.tr, 'EXPORT': 'Xuất'.tr};

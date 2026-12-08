@@ -90,6 +90,11 @@ public class ReportService {
             case "PRODUCTION_LOAD" -> production(scope);
             case "PR_STATUS" -> prStatus(ac, scope);
             case "CAPABILITY_EXPIRY" -> capability(p);
+            case "MONTHLY_ACTIVITY" -> monthly(scope, money, p);
+            case "INVESTOR_SUMMARY" -> byDimension("INVESTOR_SUMMARY", "Tổng hợp theo chủ đầu tư", "Chủ đầu tư", scope, money,
+                    x -> ref.names("INVESTOR").getOrDefault(x.getInvestorCode(), Optional.ofNullable(x.getInvestorCode()).orElse("—")));
+            case "REGION_PRODUCT" -> regionProduct(scope, money);
+            case "DEADLINE_SCHEDULE" -> deadlines(ac, scope, p);
             default -> throw ApiException.notFound("Không có báo cáo " + code);
         };
         if (!money && !"CAPABILITY_EXPIRY".equals(code) && !"PR_STATUS".equals(code))
@@ -543,6 +548,204 @@ public class ReportService {
         r.section(null, List.of(new Col("code", "Mã", "text"), new Col("name", "Tên hồ sơ", "text"), new Col("category", "Nhóm", "text"),
                 new Col("issuer", "Nơi cấp", "text"), new Col("expiry", "Ngày hết hạn", "date"), new Col("state", "Tình trạng", "text")), rows, null);
         return r;
+    }
+
+    // =========================================================== 10. Hoat dong du thau theo thang
+    private ReportResult.Builder monthly(List<Bid> bs, boolean money, Map<String, String> p) {
+        int year = blank(p.get("year")) ? LocalDate.now().getYear() : Integer.parseInt(p.get("year"));
+        var r = ReportResult.builder("MONTHLY_ACTIVITY", "Hoạt động dự thầu theo tháng").subtitle("Năm " + year);
+        List<Col> cols = new ArrayList<>(List.of(new Col("month", "Tháng", "text"), new Col("created", "Gói mới tiếp nhận", "num"),
+                new Col("submitted", "Đã duyệt và nộp", "num"), new Col("won", "Trúng", "num"), new Col("lost", "Không trúng", "num"),
+                new Col("closed", "Đóng / không dự", "num"), new Col("rate", "Tỷ lệ trúng", "pct")));
+        if (money) cols.add(new Col("value", "Giá trị trúng (đồng)", "money"));
+        Map<Long, Bid> byId = bs.stream().collect(Collectors.toMap(Bid::getId, b -> b));
+        Map<Integer, Long> submitted = new HashMap<>();
+        for (Bid b : bs) {
+            for (BidStageLog l : stageLogs.findByBidIdOrderByEnteredAtAsc(b.getId())) {
+                if (l.getStage() == 4 && l.getLeftAt() != null && l.getLeftAt().getYear() == year && byId.containsKey(l.getBidId()))
+                    submitted.merge(l.getLeftAt().getMonthValue(), 1L, Long::sum);
+            }
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (int m = 1; m <= 12; m++) {
+            int M = m;
+            long created = bs.stream().filter(b -> b.getCreatedAt().getYear() == year && b.getCreatedAt().getMonthValue() == M).count();
+            List<Bid> dec = bs.stream().filter(b -> Set.of("TRUNG", "TRUOT").contains(b.getStatus()) && resultYear(b) == year && resultMonth(b) == M).toList();
+            long won = dec.stream().filter(b -> "TRUNG".equals(b.getStatus())).count();
+            long closed = bs.stream().filter(b -> "DONG".equals(b.getStatus()) && b.getUpdatedAt().getYear() == year && b.getUpdatedAt().getMonthValue() == M).count();
+            rows.add(Maps.of("month", String.format("%02d/%d", m, year), "created", created, "submitted", submitted.getOrDefault(m, 0L),
+                    "won", won, "lost", dec.size() - won, "closed", closed, "rate", dec.isEmpty() ? null : pct(won, dec.size()),
+                    "value", money ? dec.stream().filter(b -> "TRUNG".equals(b.getStatus())).map(this::wonValue).reduce(BigDecimal.ZERO, BigDecimal::add) : null));
+        }
+        Map<String, Object> tot = sum(rows, cols, "created", "submitted", "won", "lost", "closed", "value");
+        long tw = ((BigDecimal) tot.get("won")).longValue(), tl = ((BigDecimal) tot.get("lost")).longValue();
+        tot.put("rate", tw + tl == 0 ? null : pct(tw, tw + tl));
+        r.kpi("Gói mới tiếp nhận", tot.get("created"), "num", null).kpi("Đã duyệt và nộp", tot.get("submitted"), "num", null)
+                .kpi("Trúng / có kết quả", tw + "/" + (tw + tl), "text", tw + tl == 0 ? null : pct(tw, tw + tl) + "% tỷ lệ trúng");
+        if (money) r.kpi("Giá trị trúng", tot.get("value"), "money", "đồng");
+        r.section("Theo tháng", cols, rows, tot);
+        r.note("Gói mới tính theo ngày tạo; đã nộp tính theo ngày rời GĐT4; trúng / không trúng theo ngày có kết quả.");
+        return r;
+    }
+
+    // =========================================================== 11. Tong hop theo 1 chieu (chu dau tu ...)
+    private ReportResult.Builder byDimension(String code, String title, String dimLabel, List<Bid> bs, boolean money, Function<Bid, String> key) {
+        var r = ReportResult.builder(code, title).subtitle(bs.size() + " gói trong phạm vi");
+        r.section(null, dimCols(dimLabel, money), dimRows(bs, money, key), null);
+        return r;
+    }
+
+    private static List<Col> dimCols(String dimLabel, boolean money) {
+        List<Col> cols = new ArrayList<>(List.of(new Col("dim", dimLabel, "text"), new Col("total", "Tổng số gói", "num"),
+                new Col("active", "Đang xử lý", "num"), new Col("won", "Trúng", "num"), new Col("lost", "Không trúng", "num"),
+                new Col("closed", "Đã đóng", "num"), new Col("rate", "Tỷ lệ trúng", "pct"), new Col("qty", "Số lượng (lồng)", "num")));
+        if (money) {
+            cols.add(new Col("pipeline", "Giá trị đang dự thầu (đồng)", "money"));
+            cols.add(new Col("value", "Giá trị trúng (đồng)", "money"));
+        }
+        return cols;
+    }
+
+    private List<Map<String, Object>> dimRows(List<Bid> bs, boolean money, Function<Bid, String> key) {
+        Map<String, List<Bid>> g = bs.stream().collect(Collectors.groupingBy(key, TreeMap::new, Collectors.toList()));
+        List<Map<String, Object>> rows = new ArrayList<>(g.entrySet().stream().map(e -> {
+            List<Bid> l = e.getValue();
+            long won = l.stream().filter(b -> "TRUNG".equals(b.getStatus())).count();
+            long lost = l.stream().filter(b -> "TRUOT".equals(b.getStatus())).count();
+            return Maps.of("dim", e.getKey(), "total", l.size(), "active", l.stream().filter(b -> "DANG".equals(b.getStatus())).count(),
+                    "won", won, "lost", lost, "closed", l.stream().filter(b -> "DONG".equals(b.getStatus())).count(),
+                    "rate", won + lost == 0 ? null : pct(won, won + lost),
+                    "qty", l.stream().mapToInt(b -> Optional.ofNullable(b.getQuantity()).orElse(0)).sum(),
+                    "pipeline", money ? l.stream().filter(b -> "DANG".equals(b.getStatus())).map(Bid::getEstValue).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add) : null,
+                    "value", money ? l.stream().filter(b -> "TRUNG".equals(b.getStatus())).map(this::wonValue).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add) : null);
+        }).toList());
+        rows.sort(Comparator.comparing((Map<String, Object> m) -> -((Number) m.get("total")).longValue()));
+        Map<String, Object> t = sum(rows, dimCols("", money), "total", "active", "won", "lost", "closed", "qty", "pipeline", "value");
+        t.put("dim", "Tổng");
+        long w = ((BigDecimal) t.get("won")).longValue(), lo = ((BigDecimal) t.get("lost")).longValue();
+        t.put("rate", w + lo == 0 ? null : pct(w, w + lo));
+        rows.add(t);
+        return rows;
+    }
+
+    // =========================================================== 12. Theo vung nuoi va cau hinh
+    private ReportResult.Builder regionProduct(List<Bid> bs, boolean money) {
+        Map<String, String> reg = ref.names("REGION"), prod = ref.names("PRODUCT");
+        var r = ReportResult.builder("REGION_PRODUCT", "Tổng hợp theo vùng nuôi và cấu hình").subtitle(bs.size() + " gói trong phạm vi");
+        r.section("Theo vùng nuôi", dimCols("Vùng nuôi", money), dimRows(bs, money, b -> reg.getOrDefault(b.getRegionCode(), Optional.ofNullable(b.getRegionCode()).orElse("—"))), null);
+        r.section("Theo cấu hình sản phẩm", dimCols("Cấu hình", money), dimRows(bs, money, b -> prod.getOrDefault(b.getProductCode(), Optional.ofNullable(b.getProductCode()).orElse("—"))), null);
+        return r;
+    }
+
+    // =========================================================== 13. Lich han nop thau
+    private ReportResult.Builder deadlines(Ctx ac, List<Bid> bs, Map<String, String> p) {
+        int days = blank(p.get("days")) ? 60 : Integer.parseInt(p.get("days"));
+        LocalDate today = LocalDate.now(), lim = today.plusDays(days);
+        List<Map<String, Object>> rows = bidService.rows(bs.stream().filter(b -> "DANG".equals(b.getStatus()) && b.getSubmitDeadline() != null).toList(), ac)
+                .stream().map(this::flatRow).toList();
+        List<Col> cols = List.of(new Col("code", "Mã gói", "text"), new Col("name", "Tên gói", "text"), new Col("investor", "Chủ đầu tư", "text"),
+                new Col("submitDeadline", "Hạn nộp", "date"), new Col("daysLeft", "Còn (ngày)", "num"), new Col("stageLabel", "Trạng thái", "text"),
+                new Col("holder", "Người giữ việc", "text"), new Col("flagLabel", "Cờ hạn", "text"));
+        Function<Map<String, Object>, LocalDate> dl = m -> (LocalDate) m.get("submitDeadline");
+        List<Map<String, Object>> withDays = rows.stream().map(m -> {
+            Map<String, Object> x = new LinkedHashMap<>(m);
+            x.put("daysLeft", ChronoUnit.DAYS.between(today, dl.apply(m)));
+            return x;
+        }).sorted(Comparator.comparing(dl)).toList();
+        List<Map<String, Object>> overdue = withDays.stream().filter(m -> dl.apply(m).isBefore(today)).toList();
+        List<Map<String, Object>> upcoming = withDays.stream().filter(m -> !dl.apply(m).isBefore(today) && !dl.apply(m).isAfter(lim)).toList();
+        var r = ReportResult.builder("DEADLINE_SCHEDULE", "Lịch hạn nộp thầu").subtitle("Từ " + today + " đến " + lim);
+        r.kpi("Trong 7 ngày", upcoming.stream().filter(m -> !dl.apply(m).isAfter(today.plusDays(7))).count(), "num", null)
+                .kpi("Trong " + days + " ngày", upcoming.size(), "num", null)
+                .kpi("Đã quá hạn nộp", overdue.size(), "num", "Gói vẫn đang xử lý");
+        // nhom theo tuan (thu hai dau tuan)
+        Map<LocalDate, List<Map<String, Object>>> weeks = upcoming.stream().collect(Collectors.groupingBy(
+                m -> dl.apply(m).minusDays(dl.apply(m).getDayOfWeek().getValue() - 1), TreeMap::new, Collectors.toList()));
+        weeks.forEach((mon, l) -> r.section("Tuần " + mon.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")) + " – "
+                + mon.plusDays(6).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " (" + l.size() + " gói)", cols, l, null));
+        if (weeks.isEmpty()) r.section("Không có gói nào đến hạn nộp trong " + days + " ngày tới", cols, List.of(), null);
+        if (!overdue.isEmpty()) r.section("Đã quá hạn nộp nhưng chưa có kết quả", cols, overdue, null);
+        return r;
+    }
+
+    // =========================================================== Dashboard
+    /** So lieu cho man Tong quan (dashboard): theo vung du lieu va quyen tien cua nguoi xem */
+    public Map<String, Object> dashboard(AuthUser u) {
+        Ctx ac = access.ctx(u);
+        List<Bid> bs = bids.findAll().stream().filter(ac::sees).toList();
+        boolean money = access.can(u, "gdt3-gia", Level.VIEW);
+        LocalDate today = LocalDate.now();
+        int year = today.getYear();
+        List<Bid> active = bs.stream().filter(b -> "DANG".equals(b.getStatus())).toList();
+        Map<Long, Map<String, Object>> flags = new HashMap<>();
+        active.forEach(b -> flags.put(b.getId(), views.flag(b)));
+        List<Bid> decided = bs.stream().filter(b -> Set.of("TRUNG", "TRUOT").contains(b.getStatus()) && resultYear(b) == year).toList();
+        long won = decided.stream().filter(b -> "TRUNG".equals(b.getStatus())).count();
+
+        List<BidTask> myTasks = tasks.findByAssigneeIdAndStatusIn(u.id(), List.of("TODO", "DOING", "BLOCKED"));
+        Set<Long> activeIds = active.stream().map(Bid::getId).collect(Collectors.toSet());
+        myTasks = myTasks.stream().filter(t -> activeIds.contains(t.getBidId())).toList();
+        Set<Long> seen = bs.stream().map(Bid::getId).collect(Collectors.toSet());
+        long pendingMine = approvals.findByStatus("PENDING").stream().filter(a -> u.is(a.getApproverRole()) && seen.contains(a.getBidId())).count();
+
+        Map<String, Object> kpis = new LinkedHashMap<>();
+        kpis.put("active", active.size());
+        kpis.put("late", active.stream().filter(b -> "late".equals(key(flags.get(b.getId())))).count());
+        kpis.put("soon", active.stream().filter(b -> "soon".equals(key(flags.get(b.getId())))).count());
+        kpis.put("myTasks", myTasks.size());
+        kpis.put("myLate", myTasks.stream().filter(t -> t.getDueDate() != null && t.getDueDate().isBefore(today)).count());
+        kpis.put("pendingApprovals", pendingMine);
+        kpis.put("year", year);
+        kpis.put("won", won);
+        kpis.put("decided", decided.size());
+        kpis.put("winRate", decided.isEmpty() ? null : pct(won, decided.size()));
+        kpis.put("dueWeek", active.stream().filter(b -> b.getSubmitDeadline() != null && !b.getSubmitDeadline().isBefore(today) && !b.getSubmitDeadline().isAfter(today.plusDays(7))).count());
+        if (money) {
+            kpis.put("pipeline", active.stream().map(Bid::getEstValue).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));
+            kpis.put("wonValue", decided.stream().filter(b -> "TRUNG".equals(b.getStatus())).map(this::wonValue).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));
+        }
+
+        List<Map<String, Object>> byStage = new ArrayList<>();
+        for (int s = 1; s <= 5; s++) {
+            int st = s;
+            List<Bid> in = active.stream().filter(b -> b.getStage() == st).toList();
+            byStage.add(Maps.of("stage", s, "code", "GĐT" + s, "name", BidView.STAGE_NAMES[s], "count", in.size(),
+                    "late", in.stream().filter(b -> "late".equals(key(flags.get(b.getId())))).count(),
+                    "soon", in.stream().filter(b -> "soon".equals(key(flags.get(b.getId())))).count()));
+        }
+
+        List<Map<String, Object>> monthly = new ArrayList<>();
+        LocalDate first = today.withDayOfMonth(1).minusMonths(11);
+        for (int i = 0; i < 12; i++) {
+            LocalDate m = first.plusMonths(i);
+            List<Bid> dec = bs.stream().filter(b -> Set.of("TRUNG", "TRUOT").contains(b.getStatus()) && resultYear(b) == m.getYear() && resultMonth(b) == m.getMonthValue()).toList();
+            monthly.add(Maps.of("month", String.format("%02d/%d", m.getMonthValue(), m.getYear()),
+                    "created", bs.stream().filter(b -> b.getCreatedAt().getYear() == m.getYear() && b.getCreatedAt().getMonthValue() == m.getMonthValue()).count(),
+                    "won", dec.stream().filter(b -> "TRUNG".equals(b.getStatus())).count(),
+                    "lost", dec.stream().filter(b -> "TRUOT".equals(b.getStatus())).count()));
+        }
+
+        Map<String, String> inv = ref.names("INVESTOR");
+        List<Map<String, Object>> byInvestor = bs.stream().collect(Collectors.groupingBy(b -> inv.getOrDefault(b.getInvestorCode(), "—"))).entrySet().stream()
+                .map(e -> Maps.of("name", e.getKey(), "total", e.getValue().size(),
+                        "active", e.getValue().stream().filter(b -> "DANG".equals(b.getStatus())).count(),
+                        "won", e.getValue().stream().filter(b -> "TRUNG".equals(b.getStatus())).count(),
+                        "lost", e.getValue().stream().filter(b -> "TRUOT".equals(b.getStatus())).count()))
+                .sorted(Comparator.comparing((Map<String, Object> m) -> -((Number) m.get("total")).longValue())).limit(6).toList();
+
+        List<Map<String, Object>> upcoming = bidService.rows(active.stream().filter(b -> b.getSubmitDeadline() != null && !b.getSubmitDeadline().isBefore(today)
+                        && !b.getSubmitDeadline().isAfter(today.plusDays(30))).sorted(Comparator.comparing(Bid::getSubmitDeadline)).limit(8).toList(), ac)
+                .stream().map(this::flatRow).map(m -> Maps.of("code", m.get("code"), "name", m.get("name"), "investor", m.get("investor"),
+                        "deadline", m.get("submitDeadline"), "daysLeft", ChronoUnit.DAYS.between(today, (LocalDate) m.get("submitDeadline")),
+                        "stage", m.get("stageLabel"), "flag", m.get("flag"))).toList();
+
+        List<Map<String, Object>> recent = bs.stream().filter(b -> Set.of("TRUNG", "TRUOT").contains(b.getStatus()))
+                .sorted(Comparator.comparing((Bid b) -> b.getUpdatedAt()).reversed()).limit(6)
+                .map(b -> Maps.of("code", b.getCode(), "name", b.getName(), "status", b.getStatus(), "label", BidView.resultLabel(b),
+                        "investor", inv.getOrDefault(b.getInvestorCode(), b.getInvestorCode()), "value", money ? wonValue(b) : null)).toList();
+
+        return Maps.of("money", money, "scope", scopeLabel(ac), "kpis", kpis, "byStage", byStage, "monthly", monthly,
+                "byInvestor", byInvestor, "upcoming", upcoming, "recent", recent);
     }
 
     // =========================================================== tien ich

@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 
 import '../core/format.dart';
@@ -13,12 +14,13 @@ class F {
 }
 
 /// Hop thoai form dung chung; tra ve Map gia tri hoac null neu huy
-Future<Map<String, dynamic>?> showForm(BuildContext context, String title, List<F> fields, {String ok = 'Xác nhận', String? intro}) {
+Future<Map<String, dynamic>?> showForm(BuildContext context, String title, List<F> fields, {String? ok, String? intro}) {
+  ok ??= 'Xác nhận'.tr;
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (c) => _FormSheet(title: title, fields: fields, ok: ok, intro: intro),
+    builder: (c) => _FormSheet(title: title, fields: fields, ok: ok!, intro: intro),
   );
 }
 
@@ -52,7 +54,7 @@ class _FormSheetState extends State<_FormSheet> {
       if (f.type == 'num' && v is String) v = v.isEmpty ? null : num.tryParse(v.replaceAll(' ', '').replaceAll(',', '.'));
       if (v is String && v.isEmpty) v = null;
       if (f.required && v == null) {
-        setState(() => _err = 'Cần nhập: ${f.label}');
+        setState(() => _err = trf('Cần nhập: {0}', [f.label]));
         return;
       }
       out[f.key] = v;
@@ -67,13 +69,13 @@ class _FormSheetState extends State<_FormSheet> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy)),
+          Text(widget.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy)),
           if (widget.intro != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(widget.intro!, style: const TextStyle(color: AppColors.text2))),
           const SizedBox(height: 12),
           for (final f in widget.fields) Padding(padding: const EdgeInsets.only(bottom: 12), child: _field(f)),
           if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_err!, style: const TextStyle(color: AppColors.danger))),
           Row(children: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text('Hủy'.tr)),
             const Spacer(),
             FilledButton(onPressed: _submit, child: Text(widget.ok)),
           ]),
@@ -104,7 +106,7 @@ class _FormSheetState extends State<_FormSheet> {
           },
           child: InputDecorator(
             decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Icons.event)),
-            child: Text(_v[f.key] == null ? 'Chọn ngày' : fmtDate(_v[f.key])),
+            child: Text(_v[f.key] == null ? 'Chọn ngày'.tr : fmtDate(_v[f.key])),
           ),
         );
       default:

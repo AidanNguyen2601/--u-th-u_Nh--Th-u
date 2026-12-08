@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,12 +6,16 @@ import '../core/api.dart';
 import '../core/app_mode.dart';
 import '../core/format.dart';
 import '../core/session.dart';
+import '../core/ui_prefs.dart';
 import '../widgets/common.dart';
+import '../widgets/lang_switch.dart';
 import 'account_screen.dart';
 import 'admin/admin_screen.dart';
+import 'appearance_sheet.dart';
 import 'approvals_screen.dart';
 import 'bid_detail_screen.dart';
 import 'bids_screen.dart';
+import 'dashboard_screen.dart';
 import 'library_screen.dart';
 import 'pr_screen.dart';
 import 'reports_screen.dart';
@@ -30,9 +35,32 @@ class _Dest {
   const _Dest(this.key, this.label, this.icon, this.page);
 }
 
+/// Logo tren nen trang (dat tren thanh tieu de / menu toi mau)
+class _LogoChip extends StatelessWidget {
+  final double height;
+  final bool iconOnly;
+  const _LogoChip({this.height = 30, this.iconOnly = false});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: EdgeInsets.symmetric(horizontal: iconOnly ? 4 : 8, vertical: 3),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+        child: AppLogo(height: height, iconOnly: iconOnly),
+      );
+}
+
+/// Mau cua menu theo nen toi / sang
+class _MenuColors {
+  final Color bg, fg, selBg, selFg, divider;
+  const _MenuColors(this.bg, this.fg, this.selBg, this.selFg, this.divider);
+  factory _MenuColors.of(bool dark) => dark
+      ? _MenuColors(AppColors.navy, Colors.white70, AppColors.primary, Colors.white, Colors.white24)
+      : _MenuColors(Colors.white, AppColors.text2, AppColors.primary.withValues(alpha: 0.12), AppColors.primary, AppColors.border);
+}
+
 class _HomeShellState extends State<HomeShell> {
   int _i = 0;
   int _unread = 0;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
@@ -49,13 +77,14 @@ class _HomeShellState extends State<HomeShell> {
 
   List<_Dest> _dests(Session s) {
     final all = <String, _Dest>{
-      'tasks': _Dest('tasks', 'Việc của tôi', Icons.inbox_outlined, () => const TasksScreen()),
-      'bids': _Dest('bids', 'Gói thầu', Icons.folder_copy_outlined, () => const BidsScreen()),
-      'approvals': _Dest('approvals', 'Phê duyệt', Icons.task_alt, () => const ApprovalsScreen()),
-      'pr': _Dest('pr', 'Mua hàng PR', Icons.inventory_2_outlined, () => const PrScreen()),
-      'library': _Dest('library', 'Thư viện', Icons.menu_book_outlined, () => const LibraryScreen()),
-      'reports': _Dest('reports', 'Báo cáo', Icons.bar_chart, () => const ReportsScreen()),
-      'admin': _Dest('admin', 'Quản trị', Icons.admin_panel_settings_outlined, () => const AdminScreen()),
+      'dashboard': _Dest('dashboard', 'Tổng quan'.tr, Icons.space_dashboard_outlined, () => const DashboardScreen()),
+      'tasks': _Dest('tasks', 'Việc của tôi'.tr, Icons.inbox_outlined, () => const TasksScreen()),
+      'bids': _Dest('bids', 'Gói thầu'.tr, Icons.folder_copy_outlined, () => const BidsScreen()),
+      'approvals': _Dest('approvals', 'Phê duyệt'.tr, Icons.task_alt, () => const ApprovalsScreen()),
+      'pr': _Dest('pr', 'Mua hàng PR'.tr, Icons.inventory_2_outlined, () => const PrScreen()),
+      'library': _Dest('library', 'Thư viện'.tr, Icons.menu_book_outlined, () => const LibraryScreen()),
+      'reports': _Dest('reports', 'Báo cáo'.tr, Icons.bar_chart, () => const ReportsScreen()),
+      'admin': _Dest('admin', 'Quản trị'.tr, Icons.admin_panel_settings_outlined, () => const AdminScreen()),
     };
     return s.menu.where(all.containsKey).map((k) => all[k]!).toList();
   }
@@ -69,31 +98,25 @@ class _HomeShellState extends State<HomeShell> {
     final canApprove = s.menu.contains('approvals');
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Phê duyệt'),
-        actions: [
-          _notifButton(context),
-          IconButton(
-            tooltip: 'Tài khoản',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen())),
-          ),
-        ],
+        titleSpacing: 12,
+        title: Row(children: [_LogoChip(height: 26, iconOnly: true), SizedBox(width: 10), Text('Phê duyệt'.tr)]),
+        actions: [const LangSwitch(color: Colors.white), _notifButton(context), _userMenu(context)],
       ),
       body: canApprove
           ? const ApprovalsScreen()
           : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const EmptyView('Tài khoản của bạn không có quyền phê duyệt.\nVui lòng dùng bản web để làm các việc khác.', icon: Icons.block),
+              EmptyView('Tài khoản của bạn không có quyền phê duyệt.\nVui lòng dùng bản web để làm các việc khác.'.tr, icon: Icons.block),
               TextButton.icon(
                 onPressed: () => context.read<Session>().logout(),
                 icon: const Icon(Icons.logout),
-                label: const Text('Đăng xuất'),
+                label: Text('Đăng xuất'.tr),
               ),
             ]),
     );
   }
 
   Widget _notifButton(BuildContext context) => IconButton(
-        tooltip: 'Thông báo',
+        tooltip: 'Thông báo'.tr,
         icon: Badge(isLabelVisible: _unread > 0, label: Text('$_unread'), child: const Icon(Icons.notifications_none)),
         onPressed: () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
@@ -101,116 +124,302 @@ class _HomeShellState extends State<HomeShell> {
         },
       );
 
-  /// Ban web: day du chuc nang, menu ben trai
+  /// Nut tai khoan tren thanh tieu de: tai khoan, giao dien, dang xuat
+  Widget _userMenu(BuildContext context) {
+    final s = context.read<Session>();
+    return PopupMenuButton<String>(
+      tooltip: 'Tài khoản'.tr,
+      icon: const Icon(Icons.account_circle_outlined),
+      onSelected: (v) {
+        switch (v) {
+          case 'account':
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen()));
+          case 'ui':
+            showAppearance(context);
+          case 'logout':
+            s.logout();
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(enabled: false, child: Text('${s.fullName}\n${s.roleName}', style: const TextStyle(color: AppColors.text2, fontSize: 13))),
+        const PopupMenuDivider(),
+        PopupMenuItem(value: 'account', child: ListTile(leading: Icon(Icons.person_outline), title: Text('Tài khoản và bảo mật'.tr), dense: true)),
+        PopupMenuItem(value: 'ui', child: ListTile(leading: Icon(Icons.palette_outlined), title: Text('Giao diện'.tr), dense: true)),
+        PopupMenuItem(value: 'logout', child: ListTile(leading: Icon(Icons.logout), title: Text('Đăng xuất'.tr), dense: true)),
+      ],
+    );
+  }
+
+  /// Ban web: day du chuc nang; menu dat trai / phai / tren / duoi, mo rong / thu gon duoc
   Widget _webShell(BuildContext context) {
     final s = context.watch<Session>();
+    final ui = context.watch<UiPrefs>();
     final dests = _dests(s);
     final pages = dests.map((d) => d.page()).toList();
     final idx = pages.isEmpty ? 0 : _i.clamp(0, pages.length - 1);
     final title = dests.isEmpty ? 'Siam Brothers' : dests[idx].label;
-    // Man hinh rong (web/tablet): sidebar co dinh ben trai; man hinh hep: menu truot tu trai (Drawer)
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final menu = _SideMenu(
-      dests: dests,
-      selected: idx,
-      onSelect: (i) {
-        setState(() => _i = i);
-        if (!wide) Navigator.of(context).maybePop();
-      },
-    );
+    final pos = ui.menuPos;
+    final side = pos == MenuPos.left || pos == MenuPos.right;
+    // Man hinh hep + menu doc: dung menu truot (Drawer)
+    final drawerMode = side && !wide;
+    final collapsed = ui.menuCollapsed && !drawerMode;
+
+    void select(int i) {
+      setState(() => _i = i);
+      if (drawerMode) _scaffoldKey.currentState?.closeDrawer();
+      if (drawerMode) _scaffoldKey.currentState?.closeEndDrawer();
+    }
+
+    void toggle() => ui.update(menuCollapsed: !ui.menuCollapsed);
+
     final body = pages.isEmpty
-        ? const EmptyView('Tài khoản chưa được cấp quyền chức năng nào')
+        ? EmptyView('Tài khoản chưa được cấp quyền chức năng nào'.tr)
         : IndexedStack(index: idx, children: pages);
+
+    _SideMenu sideMenu({required bool inDrawer}) => _SideMenu(
+          dests: dests,
+          selected: idx,
+          onSelect: select,
+          collapsed: inDrawer ? false : collapsed,
+          dark: ui.darkMenu,
+          onToggle: inDrawer ? null : toggle,
+          right: pos == MenuPos.right,
+        );
+
+    final leading = drawerMode
+        ? IconButton(
+            tooltip: 'Menu',
+            icon: const Icon(Icons.menu),
+            onPressed: () => pos == MenuPos.right ? _scaffoldKey.currentState?.openEndDrawer() : _scaffoldKey.currentState?.openDrawer(),
+          )
+        : IconButton(
+            tooltip: collapsed ? 'Mở rộng menu'.tr : 'Thu gọn menu'.tr,
+            icon: Icon(collapsed ? Icons.menu : Icons.menu_open),
+            onPressed: toggle,
+          );
+
+    final bar = _BarMenu(dests: dests, selected: idx, onSelect: select, collapsed: collapsed, dark: ui.darkMenu, bottom: pos == MenuPos.bottom);
+
+    Widget content;
+    if (side && wide) {
+      final menu = sideMenu(inDrawer: false);
+      content = Row(children: pos == MenuPos.left ? [menu, Expanded(child: body)] : [Expanded(child: body), menu]);
+    } else if (pos == MenuPos.top) {
+      content = Column(children: [bar, Expanded(child: body)]);
+    } else {
+      content = body;
+    }
+
+    final drawerMenu = Drawer(width: 280, backgroundColor: _MenuColors.of(ui.darkMenu).bg, child: sideMenu(inDrawer: true));
     return Scaffold(
-      drawer: wide ? null : Drawer(width: 280, backgroundColor: AppColors.navy, child: menu),
+      key: _scaffoldKey,
+      drawer: drawerMode && pos == MenuPos.left ? drawerMenu : null,
+      endDrawer: drawerMode && pos == MenuPos.right ? drawerMenu : null,
       appBar: AppBar(
-        title: Text(title),
+        automaticallyImplyLeading: false,
+        // Menu doc ben phai: nut thu gon dat ben phai cho gan menu
+        leading: pos == MenuPos.right ? null : leading,
+        titleSpacing: pos == MenuPos.right ? 16 : 0,
+        title: Row(children: [
+          // Menu doc tren man rong da co logo; cac kieu con lai hien logo tren thanh tieu de
+          if (!(side && wide)) ...[const _LogoChip(), const SizedBox(width: 14)],
+          Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+        ]),
         actions: [
           IconButton(
-            tooltip: 'Tìm gói thầu',
+            tooltip: 'Tìm gói thầu'.tr,
             icon: const Icon(Icons.search),
             onPressed: s.canView('p-bids') ? () => showSearch(context: context, delegate: _BidSearch()) : null,
           ),
+          const LangSwitch(color: Colors.white),
           _notifButton(context),
+          if (!side) _userMenu(context),
+          if (pos == MenuPos.right) leading,
+          const SizedBox(width: 4),
         ],
       ),
-      body: wide
-          ? Row(children: [
-              SizedBox(width: 240, child: ColoredBox(color: AppColors.navy, child: menu)),
-              Expanded(child: body),
-            ])
-          : body,
+      body: content,
+      bottomNavigationBar: pos == MenuPos.bottom ? bar : null,
     );
   }
 }
 
-/// Menu doc ben trai: logo, cac chuc nang theo vai, tai khoan va dang xuat o cuoi
+/// Menu doc (trai / phai): logo, chuc nang theo vai, tai khoan; thu gon con cot bieu tuong
 class _SideMenu extends StatelessWidget {
   final List<_Dest> dests;
   final int selected;
   final ValueChanged<int> onSelect;
-  const _SideMenu({required this.dests, required this.selected, required this.onSelect});
+  final bool collapsed, dark, right;
+  final VoidCallback? onToggle;
+  const _SideMenu({
+    required this.dests,
+    required this.selected,
+    required this.onSelect,
+    required this.collapsed,
+    required this.dark,
+    required this.right,
+    this.onToggle,
+  });
+
+  Widget _item(_MenuColors c, IconData icon, String label, {bool sel = false, required VoidCallback onTap, Widget? leading}) {
+    final fg = sel ? c.selFg : c.fg;
+    final iconW = leading ?? Icon(icon, size: 20, color: fg);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Tooltip(
+        message: collapsed ? label : '',
+        waitDuration: const Duration(milliseconds: 300),
+        child: Material(
+          color: sel ? c.selBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: onTap,
+            child: SizedBox(
+              height: 42,
+              child: collapsed
+                  ? Center(child: iconW)
+                  : Row(children: [
+                      const SizedBox(width: 12),
+                      iconW,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(label,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: fg, fontSize: 14, fontWeight: sel ? FontWeight.w700 : FontWeight.w500)),
+                      ),
+                    ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<Session>();
-    const fg = Colors.white70;
-    return SafeArea(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Text('Siam Brothers\nQuản lý đấu thầu',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16, height: 1.3)),
-        ),
-        const Divider(color: Colors.white24, height: 1),
-        Expanded(
-          child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-            for (var i = 0; i < dests.length; i++)
+    final c = _MenuColors.of(dark);
+    final initial = s.fullName.isEmpty ? '?' : s.fullName.split(' ').last[0];
+    final avatar = CircleAvatar(radius: 13, backgroundColor: AppColors.accent, child: Text(initial, style: const TextStyle(color: Colors.white, fontSize: 12)));
+    final w = collapsed ? 72.0 : 248.0;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: w,
+      decoration: BoxDecoration(
+        color: c.bg,
+        border: dark ? null : Border(left: right ? BorderSide(color: c.divider) : BorderSide.none, right: right ? BorderSide.none : BorderSide(color: c.divider)),
+      ),
+      child: SafeArea(
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: w,
+            maxWidth: w,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                child: ListTile(
-                  dense: true,
-                  selected: i == selected,
-                  selectedTileColor: AppColors.primary,
-                  selectedColor: Colors.white,
-                  iconColor: fg,
-                  textColor: fg,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  leading: Icon(dests[i].icon, size: 20),
-                  title: Text(dests[i].label, style: const TextStyle(fontSize: 14)),
-                  onTap: () => onSelect(i),
+                padding: EdgeInsets.fromLTRB(12, 14, 12, 12),
+                child: Center(child: collapsed ? const _LogoChip(height: 34, iconOnly: true) : const _LogoChip(height: 44)),
+              ),
+              if (!collapsed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text('Quản lý đấu thầu'.tr, textAlign: TextAlign.center, style: TextStyle(color: c.fg, fontSize: 12, letterSpacing: 0.5)),
+                ),
+              Divider(color: c.divider, height: 1),
+              Expanded(
+                child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+                  for (var i = 0; i < dests.length; i++) _item(c, dests[i].icon, dests[i].label, sel: i == selected, onTap: () => onSelect(i)),
+                ]),
+              ),
+              Divider(color: c.divider, height: 1),
+              const SizedBox(height: 4),
+              _item(c, Icons.person, collapsed ? s.fullName : '${s.fullName} · ${s.roleName}',
+                  leading: avatar, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen()))),
+              _item(c, Icons.palette_outlined, 'Giao diện'.tr, onTap: () => showAppearance(context)),
+              _item(c, Icons.logout, 'Đăng xuất'.tr, onTap: () => context.read<Session>().logout()),
+              if (onToggle != null)
+                _item(c, collapsed == right ? Icons.keyboard_double_arrow_left : Icons.keyboard_double_arrow_right,
+                    collapsed ? 'Mở rộng menu'.tr : 'Thu gọn menu'.tr, onTap: onToggle!),
+              const SizedBox(height: 6),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Menu ngang (tren / duoi): thu gon chi con bieu tuong
+class _BarMenu extends StatelessWidget {
+  final List<_Dest> dests;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final bool collapsed, dark, bottom;
+  const _BarMenu({required this.dests, required this.selected, required this.onSelect, required this.collapsed, required this.dark, required this.bottom});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _MenuColors.of(dark);
+    final items = [
+      for (var i = 0; i < dests.length; i++)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+          child: Tooltip(
+            message: collapsed ? dests[i].label : '',
+            child: Material(
+              color: i == selected ? c.selBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => onSelect(i),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: collapsed ? 14 : 12, vertical: 6),
+                  child: _content(dests[i], i == selected ? c.selFg : c.fg, i == selected),
                 ),
               ),
-          ]),
-        ),
-        const Divider(color: Colors.white24, height: 1),
-        ListTile(
-          leading: CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.primary,
-            child: Text(s.fullName.isEmpty ? '?' : s.fullName.split(' ').last[0], style: const TextStyle(color: Colors.white)),
+            ),
           ),
-          title: Text(s.fullName, style: const TextStyle(color: Colors.white, fontSize: 14), overflow: TextOverflow.ellipsis),
-          subtitle: Text('${s.roleName} · ${s.me?['department'] ?? ''}',
-              style: const TextStyle(color: Colors.white60, fontSize: 12), overflow: TextOverflow.ellipsis),
-          trailing: const Icon(Icons.manage_accounts_outlined, color: fg, size: 20),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen())),
         ),
-        ListTile(
-          dense: true,
-          leading: const Icon(Icons.logout, color: fg, size: 20),
-          title: const Text('Đăng xuất', style: TextStyle(color: fg)),
-          onTap: () => context.read<Session>().logout(),
+    ];
+    return Material(
+      color: c.bg,
+      elevation: dark ? 0 : 1,
+      child: SafeArea(
+        top: false,
+        bottom: bottom,
+        child: LayoutBuilder(
+          builder: (_, cons) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: cons.maxWidth),
+              child: Row(mainAxisAlignment: bottom ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
+                const SizedBox(width: 8),
+                ...items,
+                const SizedBox(width: 8),
+              ]),
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-      ]),
+      ),
     );
+  }
+
+  Widget _content(_Dest d, Color fg, bool sel) {
+    final icon = Icon(d.icon, size: 20, color: fg);
+    if (collapsed) return icon;
+    final text = Text(d.label, style: TextStyle(color: fg, fontSize: bottom ? 12 : 14, fontWeight: sel ? FontWeight.w700 : FontWeight.w500));
+    // Duoi: bieu tuong tren, chu duoi; tren: bieu tuong canh chu
+    return bottom
+        ? Column(mainAxisSize: MainAxisSize.min, children: [icon, const SizedBox(height: 2), text])
+        : Row(mainAxisSize: MainAxisSize.min, children: [icon, const SizedBox(width: 8), text]);
   }
 }
 
 /// Tim nhanh goi thau (thay lenh nhanh Ctrl+K cua prototype)
 class _BidSearch extends SearchDelegate<String> {
-  _BidSearch() : super(searchFieldLabel: 'Mã hoặc tên gói');
+  _BidSearch() : super(searchFieldLabel: 'Mã hoặc tên gói'.tr);
   @override
   List<Widget> buildActions(BuildContext context) => [IconButton(icon: const Icon(Icons.clear), onPressed: () => query = '')];
   @override
@@ -218,14 +427,14 @@ class _BidSearch extends SearchDelegate<String> {
   @override
   Widget buildResults(BuildContext context) => _results(context);
   @override
-  Widget buildSuggestions(BuildContext context) => query.trim().length < 2 ? const EmptyView('Nhập ít nhất 2 ký tự', icon: Icons.search) : _results(context);
+  Widget buildSuggestions(BuildContext context) => query.trim().length < 2 ? EmptyView('Nhập ít nhất 2 ký tự'.tr, icon: Icons.search) : _results(context);
 
   Widget _results(BuildContext context) => FutureBuilder(
         future: Api.I.get('/bids', {'q': query.trim()}),
         builder: (c, s) {
           if (!s.hasData) return s.hasError ? ErrorView(s.error!) : const Center(child: CircularProgressIndicator());
           final l = List<Map<String, dynamic>>.from(s.data as List);
-          if (l.isEmpty) return const EmptyView('Không tìm thấy gói nào');
+          if (l.isEmpty) return EmptyView('Không tìm thấy gói nào'.tr);
           return ListView(children: [
             for (final b in l)
               ListTile(
@@ -243,19 +452,19 @@ class NotificationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Thông báo')),
+      appBar: AppBar(title: Text('Thông báo'.tr)),
       body: AsyncView<dynamic>(
         load: () => Api.I.get('/notifications'),
         builder: (c, d, reload) {
           final items = List<Map<String, dynamic>>.from(d['items']);
-          if (items.isEmpty) return ListView(children: const [EmptyView('Chưa có thông báo', icon: Icons.notifications_none)]);
+          if (items.isEmpty) return ListView(children: [EmptyView('Chưa có thông báo'.tr, icon: Icons.notifications_none)]);
           return ListView(children: [
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(onPressed: () async {
                 await run(c, () => Api.I.post('/notifications/read-all'));
                 reload();
-              }, child: const Text('Đánh dấu đã đọc tất cả')),
+              }, child: Text('Đánh dấu đã đọc tất cả'.tr)),
             ),
             for (final n in items)
               ListTile(
