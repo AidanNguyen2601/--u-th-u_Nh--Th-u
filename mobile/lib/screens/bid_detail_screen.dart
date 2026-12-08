@@ -477,13 +477,16 @@ class _BidDetailScreenState extends State<BidDetailScreen> {
       'batchesTotal': 'Tổng đợt'.tr, 'acceptanceAt': 'Ngày nghiệm thu'.tr, 'certificate': 'Chứng chỉ'.tr, 'warrantyMonths': 'Bảo hành (tháng)'.tr,
       'actualCost': 'Chi phí thực tế'.tr, 'lessons': 'Bài học'.tr, 'note': 'Ghi chú'.tr,
     };
+    // Nhieu buoc chung 1 khu (vd 5.1-5.3 cung gdt5-hd): chi gan moc cuon cho buoc dau cua moi khu,
+    // gan trung GlobalKey lam ca khu GĐT5 khong dung duoc
+    final anchored = <String>{};
     return SectionCard(
       anchor: _k('gdt5'),
       title: 'GĐT5 · Sau thầu (8 bước)'.tr,
       child: Column(children: [
         for (final s in steps)
           ExpansionTile(
-            key: _k(s['area']),
+            key: anchored.add('${s['area']}') ? _k('${s['area']}') : ValueKey('step-${s['code']}'),
             tilePadding: EdgeInsets.zero,
             leading: Icon(s['status'] == 'DONE' ? Icons.check_circle : Icons.radio_button_unchecked, color: s['status'] == 'DONE' ? AppColors.success : const Color(0xFFB4BFCC)),
             title: Text('${s['code']} · ${s['name']}'),

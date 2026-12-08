@@ -20,6 +20,9 @@ import 'library_screen.dart';
 import 'pr_screen.dart';
 import 'reports_screen.dart';
 import 'tasks_screen.dart';
+import 'manual_screen.dart';
+import 'scenarios_screen.dart';
+import '../core/nav.dart';
 
 /// Vo ung dung: menu theo vai (prototype: menu cap 1 toi da 7 muc, moi vai chi thay phan minh dung)
 class HomeShell extends StatefulWidget {
@@ -59,6 +62,18 @@ class _MenuColors {
 
 class _HomeShellState extends State<HomeShell> {
   int _i = 0;
+  String? _wantKey;
+
+  void _onNav() {
+    final k = shellNav.value;
+    if (k != null && mounted) setState(() => _wantKey = k);
+  }
+
+  @override
+  void dispose() {
+    shellNav.removeListener(_onNav);
+    super.dispose();
+  }
   int _unread = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -66,6 +81,8 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     _loadUnread();
+    shellNav.addListener(_onNav);
+    handleDeepLink(context);
   }
 
   Future<void> _loadUnread() async {
@@ -86,7 +103,12 @@ class _HomeShellState extends State<HomeShell> {
       'reports': _Dest('reports', 'Báo cáo'.tr, Icons.bar_chart, () => const ReportsScreen()),
       'admin': _Dest('admin', 'Quản trị'.tr, Icons.admin_panel_settings_outlined, () => const AdminScreen()),
     };
-    return s.menu.where(all.containsKey).map((k) => all[k]!).toList();
+    return [
+      ...s.menu.where(all.containsKey).map((k) => all[k]!),
+      // So tay va kich ban: moi vai deu xem duoc (ban web)
+      if (!kApprovalOnly) _Dest('scenarios', 'Kịch bản nghiệp vụ'.tr, Icons.route_outlined, () => const ScenariosScreen()),
+      if (!kApprovalOnly) _Dest('manual', 'Sổ tay hướng dẫn'.tr, Icons.menu_book, () => const ManualScreen()),
+    ];
   }
 
   @override
@@ -156,6 +178,11 @@ class _HomeShellState extends State<HomeShell> {
     final ui = context.watch<UiPrefs>();
     final dests = _dests(s);
     final pages = dests.map((d) => d.page()).toList();
+    if (_wantKey != null) {
+      final k = dests.indexWhere((d) => d.key == _wantKey);
+      if (k >= 0) _i = k;
+      _wantKey = null;
+    }
     final idx = pages.isEmpty ? 0 : _i.clamp(0, pages.length - 1);
     final title = dests.isEmpty ? 'Siam Brothers' : dests[idx].label;
     final wide = MediaQuery.sizeOf(context).width >= 900;

@@ -28,3 +28,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
+    - assets/manual/
+    - assets/manual/img/

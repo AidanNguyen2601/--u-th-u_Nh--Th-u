@@ -1,0 +1,404 @@
+{
+  "title": "Sổ tay hướng dẫn sử dụng",
+  "subtitle": "Hệ thống quản lý đấu thầu Siam Brothers. Mỗi mục cho biết ai làm, làm các bước nào, các trường và quy tắc hệ thống tự kiểm tra, kèm ảnh chụp màn hình thực tế (dữ liệu mẫu) và nút mở thẳng chức năng.",
+  "chapters": [
+    {
+      "id": "bat-dau",
+      "icon": "start",
+      "title": "Bắt đầu sử dụng",
+      "intro": "Đăng nhập, bảo mật tài khoản, ngôn ngữ và tùy chỉnh giao diện. Đọc chương này trước khi vào các nghiệp vụ.",
+      "sections": [
+        {
+          "title": "Đăng nhập, đổi mật khẩu và xác thực hai lớp",
+          "who": "Mọi người dùng nội bộ",
+          "intro": "Vào hệ thống bằng tài khoản do Quản trị IT cấp.",
+          "steps": [
+            "Mở địa chỉ hệ thống, nhập **Tên đăng nhập** và **Mật khẩu**, bấm **Đăng nhập**.",
+            "Tài khoản đã bật xác thực hai lớp: nhập **mã 6 số** trong ứng dụng xác thực trên điện thoại, bấm **Xác nhận**.",
+            "Lần đầu dùng mật khẩu tạm do Quản trị cấp: đổi ngay ở cuối menu → **Tài khoản và bảo mật** → **Đổi mật khẩu**.",
+            "Muốn bảo mật hơn: **Tài khoản và bảo mật** → **Bật xác thực hai lớp**, thêm khóa vào Google / Microsoft Authenticator rồi nhập mã để xác nhận.",
+            "Thoát: cuối menu → **Đăng xuất**."
+          ],
+          "fields": [
+            ["Tên đăng nhập", "Tài khoản do Quản trị IT cấp (ví dụ nva, ttb, giamdoc)", "Không phân biệt hoa thường"],
+            ["Mật khẩu", "Mật khẩu của bạn", "Tối thiểu 8 ký tự, có chữ và số. Dữ liệu mẫu: Siam@2026"],
+            ["Mã xác thực", "Mã 6 số từ ứng dụng xác thực", "Chỉ hỏi khi tài khoản đã bật MFA. Dữ liệu mẫu: 123456"],
+            ["Máy chủ", "Địa chỉ máy chủ API (nút dưới form)", "Chỉ cần đổi trên app điện thoại hoặc khi máy chủ đổi địa chỉ"]
+          ],
+          "rules": [
+            "Nhập sai mật khẩu 5 lần liên tiếp (Quản trị cấu hình được) thì tài khoản bị khóa; Quản trị IT mở khóa.",
+            "Tài khoản bị khóa hoặc ngừng hoạt động không đăng nhập được.",
+            "Phiên đăng nhập hết hạn sau 12 giờ, hệ thống tự đưa về màn đăng nhập."
+          ],
+          "images": [{"src": "login.jpg", "caption": "Màn đăng nhập (chọn ngôn ngữ bằng lá cờ góc trên bên phải)"}]
+        },
+        {
+          "title": "Ngôn ngữ và giao diện",
+          "who": "Mọi người dùng",
+          "intro": "Mỗi người tự chọn ngôn ngữ, vị trí menu, tông màu, cỡ chữ. Cấu hình lưu trên trình duyệt / thiết bị đang dùng.",
+          "steps": [
+            "Bấm **lá cờ** trên thanh tiêu đề (hoặc ở màn đăng nhập) để chọn **Tiếng Việt** hoặc **English**.",
+            "Cuối menu → **Giao diện**: chọn vị trí menu (trái, phải, trên, dưới), nền menu tối / sáng, tông màu, cỡ chữ. Đổi là thấy ngay.",
+            "Bấm nút ☰ trên thanh tiêu đề (hoặc « ở cuối menu) để **thu gọn / mở rộng** menu.",
+            "Bấm **Về mặc định** để trở lại giao diện chuẩn."
+          ],
+          "notes": ["Màn hình hẹp (điện thoại, cửa sổ nhỏ): menu trái / phải chuyển thành menu trượt, mở bằng nút ☰."],
+          "images": [{"src": "appearance.jpg", "caption": "Hộp thoại Giao diện"}],
+          "open": [{"label": "Mở Giao diện", "open": "appearance"}]
+        }
+      ]
+    },
+    {
+      "id": "quy-trinh",
+      "icon": "flow",
+      "title": "Tổng quan quy trình và vai trò",
+      "intro": "Một gói thầu đi qua 6 giai đoạn; mỗi vai chỉ thấy và làm phần của mình.",
+      "sections": [
+        {
+          "title": "Các giai đoạn của gói thầu",
+          "who": "Mọi người dùng",
+          "steps": [
+            "**GĐT0 · Khởi tạo, phân công**: NV tạo gói, hệ thống sinh kế hoạch; Trưởng ban xác nhận phân công.",
+            "**GĐT1 · Tiếp nhận HSMT**: tiếp nhận hồ sơ mời thầu, đánh giá sơ bộ, Trưởng ban quyết định tham gia.",
+            "**GĐT2 · Bóc tách kỹ thuật**: R&D (bản vẽ, BOM), Nhà máy (công suất), Vận tải (phương án) gửi kết quả; NV chốt.",
+            "**GĐT3 · Lập HSDT**: năng lực, kỹ thuật, bảng giá, hiệu quả kinh doanh (biên lợi nhuận).",
+            "**GĐT4 · Duyệt và nộp**: duyệt 2–4 cấp theo giá trị gói, nộp thầu, ghi kết quả.",
+            "**GĐT5 · Sau thầu**: 8 bước từ thương thảo, hợp đồng, sản xuất, giao hàng đến nghiệm thu và đánh giá."
+          ],
+          "fields": [
+            ["NV Ban đấu thầu", "Lập, theo dõi gói được giao", "Không quyết định tham gia, không duyệt"],
+            ["Trưởng Ban đấu thầu", "Phân công, quyết định tham gia, xác nhận hiệu quả, duyệt cấp 2", "Có MFA"],
+            ["R&D · Nhà máy · Vận tải", "Gửi kết quả bóc tách trên thẻ của đơn vị mình", "Không xem giá, hiệu quả"],
+            ["Mua hàng", "Lập PR từ BOM, xuất tệp Oracle", ""],
+            ["QA/QC", "Hồ sơ năng lực, chứng chỉ, nghiệm thu", ""],
+            ["Giám đốc · Chủ tịch", "Duyệt cấp 3 (từ 1 tỷ) · cấp 4 (từ 3 tỷ), xem báo cáo", "Có MFA"],
+            ["Quản trị IT", "Người dùng, vai, quyền, danh mục", "Không xem nội dung gói"]
+          ],
+          "rules": [
+            "Phân quyền 3 lớp: theo chức năng (vai × khu của hồ sơ), theo vùng dữ liệu (tất cả / phòng ban / chỉ gói mình, lọc vùng nuôi, chủ đầu tư, hình thức) và theo báo cáo (không / xem / xuất).",
+            "Khu Giá và Hiệu quả là khu nhạy cảm: chỉ Ban đấu thầu và lãnh đạo; ô quyền này bị khóa với R&D, Nhà máy, Vận tải.",
+            "Khu không có quyền hiện dòng \"Giới hạn theo quyền\" thay cho nội dung."
+          ],
+          "images": [{"src": "dashboard.jpg", "caption": "Dashboard: gói theo giai đoạn, kết quả, hạn nộp sắp tới"}],
+          "open": [{"label": "Kịch bản nghiệp vụ", "page": "scenarios"}]
+        }
+      ]
+    },
+    {
+      "id": "thao-tac",
+      "icon": "list",
+      "title": "Thao tác chung",
+      "intro": "Menu, danh sách gói, tìm kiếm, thông báo và việc của tôi.",
+      "sections": [
+        {
+          "title": "Danh sách gói thầu và tìm kiếm",
+          "who": "Người có quyền xem gói",
+          "steps": [
+            "Menu **Gói thầu**: xem dạng danh sách hoặc bảng theo giai đoạn.",
+            "Lọc theo giai đoạn, cờ hạn (**Quá hạn**, **Sắp hạn**), **Của tôi**, **Đang xử lý**.",
+            "Bấm biểu tượng 🔍 trên thanh tiêu đề, gõ ít nhất 2 ký tự mã hoặc tên gói để tìm nhanh.",
+            "Bấm một gói để mở **hồ sơ gói**: một trang cuộn dài gồm Tổng quan, Kế hoạch, GĐT1–5, Tệp, Trao đổi · Nhật ký; nút **Mục lục** để nhảy nhanh."
+          ],
+          "rules": ["Chỉ hiện gói trong vùng dữ liệu của bạn; mở gói ngoài vùng bị chặn."],
+          "images": [{"src": "bids.jpg", "caption": "Danh sách gói thầu"}],
+          "open": [{"label": "Mở Gói thầu", "page": "bids"}]
+        },
+        {
+          "title": "Việc của tôi và thông báo",
+          "who": "Mọi người dùng",
+          "steps": [
+            "Menu **Việc của tôi** → tab **Đang đến lượt tôi**: các gói bạn đang giữ việc, việc tiếp theo, hạn và cờ.",
+            "Tab **Kế hoạch của tôi**: mọi việc được giao trong kế hoạch, kèm trạng thái Đến lượt / Chờ việc trước / Trễ / Bị chặn.",
+            "Biểu tượng 🔔: thông báo (yêu cầu bóc tách, chờ duyệt, quá hạn, PR lỗi...). Bấm để mở đúng khu của gói; **Đánh dấu đã đọc tất cả**."
+          ],
+          "images": [{"src": "tasks.jpg", "caption": "Việc của tôi"}],
+          "open": [{"label": "Mở Việc của tôi", "page": "tasks"}]
+        }
+      ]
+    },
+    {
+      "id": "tao-goi",
+      "icon": "add",
+      "title": "Tạo gói thầu và phân công (GĐT0)",
+      "intro": "NV Ban đấu thầu tạo gói theo 3 bước; hệ thống sinh kế hoạch theo hạn chuẩn.",
+      "sections": [
+        {
+          "title": "Tạo gói thầu",
+          "who": "NV / Trưởng Ban đấu thầu",
+          "steps": [
+            "Menu **Gói thầu** → **Tạo gói**.",
+            "**Bước 1**: nhập tên gói, cấu hình sản phẩm, số lượng, chủ đầu tư, hình thức lựa chọn nhà thầu, vùng nuôi, giá trị dự kiến, hạn nộp.",
+            "**Bước 2**: chọn người phụ trách; xem kế hoạch sinh sẵn theo hạn chuẩn (tính lùi từ hạn nộp), bỏ chọn việc không cần.",
+            "**Bước 3**: kiểm tra lại, bấm tạo. Mã gói tự sinh dạng GT-năm-số."
+          ],
+          "fields": [
+            ["Tên gói thầu", "Tên theo HSMT", "Bắt buộc"],
+            ["Cấu hình sản phẩm", "Lồng 4x4, lồng 8x8, lối đi nổi, module sân khấu", "Bắt buộc, theo danh mục"],
+            ["Giá trị dự kiến", "Dùng để chọn chuỗi duyệt", "Chỉ người có quyền khu Giá nhập được"],
+            ["Hạn nộp thầu", "Mốc tính lùi kế hoạch", "Bắt buộc; cảnh báo nếu quỹ ngày ít hơn hạn chuẩn"]
+          ],
+          "rules": [
+            "Việc bắt buộc trong kế hoạch không bỏ chọn được.",
+            "Gói do NV tạo: Trưởng ban nhận việc \"Xác nhận phân công và kế hoạch\". Gói do Trưởng ban tạo được xác nhận ngay."
+          ],
+          "images": [{"src": "create.jpg", "caption": "Tạo gói thầu · bước 1"}],
+          "open": [{"label": "Tạo gói mới", "open": "create"}]
+        }
+      ]
+    },
+    {
+      "id": "gdt1",
+      "icon": "inbox",
+      "title": "GĐT1 · Tiếp nhận HSMT và quyết định tham gia",
+      "intro": "Đánh giá nhanh gói có đáng tham gia không trước khi huy động các đơn vị.",
+      "sections": [
+        {
+          "title": "Đánh giá sơ bộ và quyết định",
+          "who": "NV (đánh giá) · Trưởng ban (quyết định)",
+          "steps": [
+            "Mở gói → khu **GĐT1**. Tải HSMT lên mục **Tệp**.",
+            "Bấm **Đánh giá sơ bộ**: đánh dấu các tiêu chí đạt, ghi điều khoản pháp lý, thời hạn bảo hành yêu cầu.",
+            "Hệ thống tính **điểm sơ bộ /100** và khuyến nghị: Nên tham gia / Cân nhắc / Không nên.",
+            "Trưởng ban bấm **Quyết định tham gia**: tham gia → gói sang GĐT2; không tham gia → ghi lý do, gói đóng."
+          ],
+          "rules": [
+            "Trượt bất kỳ tiêu chí bắt buộc nào thì khuyến nghị \"Không nên\" và liệt kê tiêu chí trượt.",
+            "NV không có quyền quyết định tham gia."
+          ],
+          "images": [{"src": "gdt1.jpg", "caption": "Khu GĐT1 với điểm sơ bộ và khuyến nghị"}],
+          "open": [{"label": "Kịch bản GĐT1", "page": "scenarios"}]
+        }
+      ]
+    },
+    {
+      "id": "gdt2",
+      "icon": "engineering",
+      "title": "GĐT2 · Bóc tách kỹ thuật",
+      "intro": "Ba thẻ đơn vị chạy song song: R&D, Nhà máy, Vận tải.",
+      "sections": [
+        {
+          "title": "Gửi yêu cầu, gửi kết quả, chốt thẻ",
+          "who": "NV · R&D · Nhà máy · Vận tải",
+          "steps": [
+            "NV: trên từng thẻ, bấm **Gửi yêu cầu**, chọn người nhận, hạn trả kết quả, ghi yêu cầu.",
+            "Đơn vị nhận thông báo, mở gói → thẻ của mình → **Gửi kết quả**.",
+            "NV kiểm tra kết quả ở trạng thái **Chờ chốt** → **Chốt** (hoặc **Mở lại** kèm lý do).",
+            "Đủ 3 thẻ đã chốt thì gói sang GĐT3."
+          ],
+          "fields": [
+            ["R&D", "Số bản vẽ, tổng khối lượng (kg), BOM mỗi dòng \"mã;tên vật tư;ĐVT;số lượng\"", "BOM đã chốt dùng để lập PR"],
+            ["Nhà máy", "Công suất (lồng/ngày), số ca, số ngày sản xuất, dự phòng", "Công suất × số ngày phải đủ số lượng gói"],
+            ["Vận tải", "Số xe, số chuyến, quãng đường, số ngày vận chuyển", ""]
+          ],
+          "rules": ["Mỗi đơn vị chỉ gửi được thẻ của mình (Nhà máy không gửi thẻ R&D).", "Thẻ đã chốt bị khóa; muốn sửa phải mở lại."],
+          "images": [{"src": "gdt2.jpg", "caption": "Ba thẻ bóc tách GĐT2"}]
+        }
+      ]
+    },
+    {
+      "id": "gdt3",
+      "icon": "description",
+      "title": "GĐT3 · Lập hồ sơ dự thầu, giá và hiệu quả",
+      "intro": "Bảng giá dự thầu và hiệu quả kinh doanh là khu nhạy cảm, chỉ người có quyền mới thấy.",
+      "sections": [
+        {
+          "title": "Bảng giá và hiệu quả kinh doanh",
+          "who": "NV (lập) · Trưởng ban (xác nhận)",
+          "steps": [
+            "Khu **GĐT3** → **Lập / sửa giá**: thêm hạng mục, ĐVT, số lượng, đơn giá; **Lưu phiên bản mới**.",
+            "**Lập chi phí**: 8 nhóm chi phí; hệ thống tính tổng chi phí, lợi nhuận, **biên %** và so với ngưỡng.",
+            "Biên dưới ngưỡng: bắt buộc ghi **giải trình**.",
+            "Trưởng ban bấm **Xác nhận** hiệu quả. Đủ năng lực, kỹ thuật, giá, hiệu quả thì NV **Trình duyệt**."
+          ],
+          "rules": [
+            "Đổi giá sau khi đã xác nhận hiệu quả thì hiệu quả chuyển \"Hết hiệu lực\", phải xác nhận lại.",
+            "Ngưỡng biên mặc định 12% (Quản trị cấu hình được)."
+          ],
+          "images": [{"src": "gdt3.jpg", "caption": "Bảng giá và hiệu quả kinh doanh"}]
+        }
+      ]
+    },
+    {
+      "id": "gdt4",
+      "icon": "approval",
+      "title": "GĐT4 · Phê duyệt và nộp thầu",
+      "intro": "Chuỗi duyệt tự tạo theo giá trị gói; duyệt được cả trên app điện thoại.",
+      "sections": [
+        {
+          "title": "Duyệt hồ sơ",
+          "who": "Trưởng ban (cấp 2) · Giám đốc (cấp 3) · Chủ tịch (cấp 4)",
+          "steps": [
+            "Menu **Phê duyệt** → tab **Chờ tôi duyệt**.",
+            "Bấm **Xem hồ sơ, hiệu quả** để mở gói ở khu hiệu quả.",
+            "Bấm **Duyệt** (ý kiến không bắt buộc) hoặc **Trả lại** (ý kiến bắt buộc).",
+            "Tab **Đã xử lý**: lịch sử các hồ sơ bạn đã duyệt / trả lại."
+          ],
+          "fields": [
+            ["Dưới 1 tỷ", "Cấp 2", "Trưởng ban"],
+            ["1 – dưới 3 tỷ", "Cấp 2 → 3", "Trưởng ban → Giám đốc"],
+            ["Từ 3 tỷ / quốc tế", "Cấp 2 → 3 → 4", "Trưởng ban → Giám đốc → Chủ tịch"]
+          ],
+          "rules": ["Duyệt tuần tự; cấp sau chỉ thấy hồ sơ khi cấp trước đã duyệt.", "Trả lại ở bất kỳ cấp nào: gói quay về NV sửa, trình lại thành vòng mới."],
+          "images": [{"src": "approvals.jpg", "caption": "Màn Phê duyệt · Chờ tôi duyệt"}, {"src": "gdt4.jpg", "caption": "Chuỗi duyệt trong hồ sơ gói"}],
+          "open": [{"label": "Mở Phê duyệt", "page": "approvals"}]
+        },
+        {
+          "title": "Nộp thầu và ghi kết quả",
+          "who": "NV Ban đấu thầu",
+          "steps": [
+            "Duyệt đủ: bấm **Ghi nhận đã nộp**, nhập ngày nộp, hình thức nộp.",
+            "Có kết quả: **Ghi kết quả** trúng (giá trúng) hoặc không trúng.",
+            "Không trúng: **Phân tích sau thầu** — lý do, nhà thầu trúng, giá của họ, bài học."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gdt5",
+      "icon": "trophy",
+      "title": "GĐT5 · Sau thầu",
+      "intro": "8 bước cho gói trúng thầu.",
+      "sections": [
+        {
+          "title": "8 bước sau thầu",
+          "who": "NV · Nhà máy · QA/QC · Trưởng ban",
+          "steps": [
+            "**5.1** Nhận kết quả, xác nhận trúng · **5.2** Thương thảo hợp đồng.",
+            "**5.3** Ký hợp đồng, bảo đảm thực hiện · **5.4** Bàn giao, yêu cầu kế hoạch.",
+            "**5.5** Kế hoạch sản xuất, giao hàng · **5.6** Theo dõi sản xuất, đợt giao.",
+            "**5.7** Nghiệm thu, bàn giao · **5.8** Đánh giá sau thầu (chi phí thực tế, bài học)."
+          ],
+          "rules": ["Mỗi bước ghi người thực hiện, thời điểm và dữ liệu nhập.", "Xong bước 5.8 gói chuyển Hoàn tất."],
+          "images": [{"src": "gdt5.jpg", "caption": "Các bước sau thầu"}]
+        }
+      ]
+    },
+    {
+      "id": "pr",
+      "icon": "cart",
+      "title": "Mua hàng PR và Oracle",
+      "intro": "PR lập từ BOM R&D đã chốt, xuất tệp cho Oracle.",
+      "sections": [
+        {
+          "title": "Lập, xuất và xử lý PR",
+          "who": "Mua hàng",
+          "steps": [
+            "Menu **Mua hàng PR** → **Lập PR**: chọn gói đã chốt BOM, tên PR, ngày cần hàng; dòng vật tư lấy sẵn từ BOM.",
+            "Chọn PR nháp → **Xuất tệp Oracle**; PR chuyển **Đã gửi**.",
+            "**Cập nhật phản hồi từ Oracle**: Đã duyệt (ghi mã yêu cầu), Lỗi gửi hoặc Bị từ chối (ghi thông báo lỗi).",
+            "PR lỗi / bị từ chối: sửa rồi gửi lại."
+          ],
+          "rules": ["Đơn giá, giá trị PR chỉ hiện với người có quyền giá PR."],
+          "images": [{"src": "pr.jpg", "caption": "Danh sách PR theo trạng thái"}],
+          "open": [{"label": "Mở Mua hàng PR", "page": "pr"}]
+        }
+      ]
+    },
+    {
+      "id": "thu-vien",
+      "icon": "verified",
+      "title": "Thư viện hồ sơ năng lực",
+      "intro": "Chứng chỉ, pháp lý, hợp đồng tương tự, tài chính, nhân sự dùng lại cho mọi gói.",
+      "sections": [
+        {
+          "title": "Quản lý hồ sơ năng lực",
+          "who": "QA/QC (sửa) · Ban đấu thầu (xem)",
+          "steps": [
+            "Menu **Thư viện**: lọc theo nhóm; hồ sơ sắp / đã hết hạn có cờ.",
+            "**Thêm hồ sơ năng lực** hoặc bấm hồ sơ để sửa: mã, tên, nhóm, nơi cấp, ngày cấp, ngày hết hạn."
+          ],
+          "rules": ["Hồ sơ còn từ 30 ngày trở xuống có cờ vàng \"Sắp hết hạn\"; đã hết hạn có cờ đỏ."],
+          "images": [{"src": "library.jpg", "caption": "Thư viện hồ sơ năng lực"}],
+          "open": [{"label": "Mở Thư viện", "page": "library"}, {"label": "Báo cáo hồ sơ hết hạn", "report": "CAPABILITY_EXPIRY"}]
+        }
+      ]
+    },
+    {
+      "id": "bao-cao",
+      "icon": "chart",
+      "title": "Dashboard và báo cáo",
+      "intro": "Dashboard và 13 báo cáo chuẩn, xuất Excel / PDF / CSV theo quyền.",
+      "sections": [
+        {
+          "title": "Dashboard",
+          "who": "Người có quyền xem gói",
+          "steps": [
+            "Menu **Tổng quan**: 8 ô chỉ số (gói đang xử lý, quá hạn, hạn nộp 7 ngày tới, việc của tôi, chờ tôi duyệt, tỷ lệ trúng, giá trị đang dự thầu, giá trị trúng).",
+            "Biểu đồ: gói theo giai đoạn, kết quả 12 tháng, chủ đầu tư nhiều gói nhất. Rê chuột vào thanh để xem chi tiết.",
+            "Danh sách sắp đến hạn nộp, kết quả gần đây: bấm để mở gói."
+          ],
+          "rules": ["Số liệu theo vùng dữ liệu của bạn; số tiền chỉ hiện với vai có quyền khu Giá."],
+          "images": [{"src": "dashboard.jpg", "caption": "Dashboard"}],
+          "open": [{"label": "Mở Dashboard", "page": "dashboard"}]
+        },
+        {
+          "title": "Báo cáo chuẩn",
+          "who": "Theo quyền báo cáo của vai",
+          "steps": [
+            "Menu **Báo cáo**: danh sách báo cáo vai được xem; nhãn **Xem, xuất** hoặc **Chỉ xem**.",
+            "Mở báo cáo → nút **Lọc**: vùng nuôi, chủ đầu tư, hình thức, khoảng ngày hạn nộp, năm (tùy báo cáo).",
+            "Nút **Xuất báo cáo**: Excel (.xlsx), PDF, CSV. Mỗi lần xuất được ghi nhật ký."
+          ],
+          "fields": [
+            ["Tổng quan lãnh đạo", "Gói theo giai đoạn, cờ hạn, pipeline, gói sắp nộp", ""],
+            ["Chi tiết gói (lưới)", "Chọn cột tùy ý", "Cột giá, hiệu quả theo quyền"],
+            ["Tỷ lệ trúng thầu", "Theo tháng, chủ đầu tư, hình thức, lý do", ""],
+            ["Thời gian xử lý / phê duyệt", "Số ngày trung bình so hạn chuẩn", ""],
+            ["Khối lượng việc", "Việc mở, trễ, bị chặn theo người, đơn vị", ""],
+            ["Tải sản xuất", "Số lượng gói trúng theo tháng", ""],
+            ["Tình trạng PR", "PR theo trạng thái, PR lỗi", ""],
+            ["Hồ sơ năng lực sắp hết hạn", "Trong N ngày tới", ""],
+            ["Hoạt động theo tháng", "Gói mới, đã nộp, trúng / trượt, giá trị trúng", "Mới"],
+            ["Theo chủ đầu tư", "Số gói, kết quả, tỷ lệ trúng, giá trị", "Mới"],
+            ["Theo vùng nuôi và cấu hình", "Số gói, số lượng lồng, kết quả", "Mới"],
+            ["Lịch hạn nộp thầu", "Theo tuần, gói quá hạn nộp", "Mới"]
+          ],
+          "images": [{"src": "reports.jpg", "caption": "Danh sách báo cáo"}, {"src": "report.jpg", "caption": "Báo cáo tỷ lệ trúng thầu"}],
+          "open": [{"label": "Mở Báo cáo", "page": "reports"}, {"label": "Báo cáo theo chủ đầu tư", "report": "INVESTOR_SUMMARY"}]
+        }
+      ]
+    },
+    {
+      "id": "quan-tri",
+      "icon": "admin",
+      "title": "Quản trị và phân quyền",
+      "intro": "Dành cho Quản trị IT.",
+      "sections": [
+        {
+          "title": "Người dùng, vai, quyền",
+          "who": "Quản trị IT",
+          "steps": [
+            "Tab **Người dùng**: tạo tài khoản (để trống mật khẩu → hệ thống tạo mật khẩu tạm), khóa / mở, đặt lại mật khẩu, đặt vùng dữ liệu riêng.",
+            "Tab **Vai và vùng dữ liệu**: thêm vai, sao chép quyền từ vai khác, đặt vùng dữ liệu và bộ lọc vùng nuôi / chủ đầu tư / hình thức.",
+            "Tab **Quyền chức năng**: ma trận vai × khu (Không / Xem / Sửa, tùy chọn \"Chỉ gói mình\").",
+            "Tab **Quyền báo cáo**: chạm ô để đổi Không → Xem → Xuất.",
+            "Tab **Nhật ký**: mọi thay đổi quyền, xuất báo cáo, truy cập giá được ghi lại."
+          ],
+          "rules": ["Ô bị khóa (bảo mật) không đổi được, ví dụ cấp quyền Giá cho R&D.", "Quản trị IT không xem được nội dung gói thầu."],
+          "images": [{"src": "admin.jpg", "caption": "Quản trị người dùng"}],
+          "open": [{"label": "Mở Quản trị", "page": "admin"}]
+        }
+      ]
+    },
+    {
+      "id": "dien-thoai",
+      "icon": "phone",
+      "title": "App điện thoại phê duyệt",
+      "intro": "App Android / iOS chỉ dùng để phê duyệt; các việc khác làm trên bản web.",
+      "sections": [
+        {
+          "title": "Cài đặt và duyệt trên điện thoại",
+          "who": "Trưởng ban · Giám đốc · Chủ tịch",
+          "steps": [
+            "Cài tệp APK do IT gửi (Android). Mở app, bấm **Máy chủ** dưới form để nhập địa chỉ máy chủ nếu cần.",
+            "Đăng nhập (kèm mã xác thực hai lớp).",
+            "Màn **Phê duyệt**: Chờ tôi duyệt / Đã xử lý; bấm **Duyệt** hoặc **Trả lại** ngay trên thẻ.",
+            "Bấm **Xem hồ sơ, hiệu quả** để xem gói (chỉ xem)."
+          ],
+          "rules": ["Tài khoản không có quyền phê duyệt sẽ được báo dùng bản web.", "Trên app không sửa được nội dung gói, không tải tệp lên."],
+          "images": [{"src": "mobile.jpg", "caption": "App điện thoại · màn Phê duyệt", "width": 360}]
+        }
+      ]
+    }
+  ]
+}

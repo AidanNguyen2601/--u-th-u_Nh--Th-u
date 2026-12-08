@@ -32,6 +32,7 @@ app:
   seed:
     default-password: ${SEED_PASSWORD:Siam@2026}
     demo-data: ${SEED_DEMO:true}
+    demo-bulk: ${SEED_DEMO_BULK:true}
   storage:
     dir: ${STORAGE_DIR:./data/files}
   pdf:
