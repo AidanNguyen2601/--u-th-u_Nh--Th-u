@@ -546,6 +546,19 @@ const Map<String, String> enStrings = {
   'Hồ sơ giá': "Price files",
   'Dữ liệu': "Data",
   'tự tạo': "custom",
+
+  // ---- so tay, kich ban
+  'Kịch bản nghiệp vụ': "Business scenarios",
+  'Sổ tay hướng dẫn': "User manual",
+  'In / lưu PDF': "Print / save PDF",
+  'Tìm trong sổ tay...': "Search the manual...",
+  'Các trường và nút trên màn hình': "Fields and buttons on screen",
+  'Tên': "Name",
+  'Ý nghĩa': "Meaning",
+  'Quy tắc / giá trị': "Rule / value",
+  'Quy tắc hệ thống tự kiểm tra': "Rules the system checks",
+  'Lưu ý': "Notes",
+  'Vai của bạn chưa được cấp báo cáo này': "Your role has not been granted this report",
   'chỉ gói mình': "own packages only",
   'SL': "Qty",
 };

@@ -28,7 +28,7 @@ import java.time.OffsetDateTime;
 import java.util.*;
 
 /**
- * Du lieu mau (DU LIEU GIA, chi de demo) - 27 goi rai deu GĐT1-5 nhu prototype.
+ * Du lieu mau (DU LIEU GIA, chi de demo) - 27 goi mau rai deu GĐT1-5 nhu prototype + ~100 goi sinh them (seedBulk).
  * Chi chay khi app.seed.demo-data=true va chua co goi thau nao. Tat di khi trien khai that.
  */
 @Component
@@ -36,6 +36,8 @@ import java.util.*;
 public class DemoDataSeeder implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
     private final boolean enabled;
+    /** Sinh them ~100 goi de demo bao cao, dashboard (app.seed.demo-bulk, mac dinh bat) */
+    private final boolean bulk;
     private final BidRepo bids;
     private final BidUnitCardRepo cards;
     private final BidPriceRepo prices;
@@ -59,11 +61,12 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final OffsetDateTime now = OffsetDateTime.now();
     private Map<String, Long> uid;
 
-    public DemoDataSeeder(@Value("${app.seed.demo-data:false}") boolean enabled, BidRepo bids, BidUnitCardRepo cards, BidPriceRepo prices,
+    public DemoDataSeeder(@Value("${app.seed.demo-data:false}") boolean enabled, @Value("${app.seed.demo-bulk:true}") boolean bulk, BidRepo bids, BidUnitCardRepo cards, BidPriceRepo prices,
                           BidCostRepo costs, BidApprovalRepo approvals, BidPostStepRepo posts, BidTaskRepo tasks, BidStageLogRepo stageLogs,
                           BidCommentRepo comments, BidActivityRepo activities, PrRepo prs, PrLineRepo prLines, CapabilityDocRepo docs,
                           UserRepo users, PlanService plan, RefData ref, NotificationService notify, BidWorkflow wf) {
         this.enabled = enabled;
+        this.bulk = bulk;
         this.bids = bids;
         this.cards = cards;
         this.prices = prices;
@@ -142,13 +145,152 @@ public class DemoDataSeeder implements ApplicationRunner {
         seedLibrary();
         seedPrs();
         seedComments();
+        if (bulk) seedBulk();
         log.info("Da tao du lieu mau: {} goi thau", bids.count());
+    }
+
+    // ============================================================ du lieu so luong lon (demo bao cao, dashboard)
+    /**
+     * Sinh them ~100 goi thau ngau nhien co dinh (seed co dinh => lan nao cung giong nhau):
+     * ~70 goi lich su 18 thang (trung / truot / dong) va ~30 goi dang xu ly rai deu GĐT1-4.
+     * 27 goi mau GT-nam-001..027 o tren giu nguyen de lam kich ban nghiep vu.
+     */
+    private void seedBulk() {
+        Random r = new Random(2026);
+        String[] lossReasons = {"KT", "GIA", "GIA", "NL", "HUY"};
+        String[] rivals = {"Công ty Nhựa Mẫu Y", "Đối thủ Mẫu X", "Liên danh Phao Biển Mẫu Z", "Công ty Composite Mẫu W"};
+        String[] closeNotes = {"Không đủ công suất trong khung thời gian", "Yêu cầu kỹ thuật ngoài năng lực sản phẩm",
+                "Giá trần thấp, không đạt biên tối thiểu", "Trùng lịch giao hàng với hợp đồng lớn"};
+        Map<Integer, Integer> seq = new HashMap<>();
+        // ---- lich su: han nop tu 540 den 25 ngay truoc
+        for (int i = 0; i < 70; i++) {
+            int off = -25 - r.nextInt(515);
+            Bid b = bulkBid(r, seq, off);
+            double p = r.nextDouble();
+            if (p < 0.46) {
+                // goi trung gan day co the con dang lam sau thau
+                String step = off > -120 ? new String[]{"5.3", "5.5", "5.6", "5.7", "5.8"}[r.nextInt(5)] : "5.8";
+                won(b, step, 0.82 + r.nextInt(6) / 100.0);
+            } else if (p < 0.82) {
+                String reason = lossReasons[r.nextInt(lossReasons.length)];
+                BigDecimal rival = "GIA".equals(reason) ? b.getEstValue().multiply(BigDecimal.valueOf(0.9 + r.nextInt(8) / 100.0)).setScale(-6, java.math.RoundingMode.HALF_UP) : null;
+                lost(b, reason, rival, rivals[r.nextInt(rivals.length)], off < -40 || r.nextBoolean());
+            } else {
+                closed(b, "KTG", closeNotes[r.nextInt(closeNotes.length)]);
+            }
+            OffsetDateTime end = b.getSubmitDeadline().plusDays(12 + r.nextInt(8)).atStartOfDay().atOffset(now.getOffset());
+            b.setUpdatedAt(end.isAfter(now) ? now.minusDays(1) : end);
+        }
+        // ---- dang xu ly: han nop 3 den 60 ngay toi
+        String[] s1 = {"g1-moi", "g1-sobo", "g1-quyet"};
+        String[][] s2 = {{"DANG", "CHUA", "CHUA"}, {"CHO", "DANG", "CHUA"}, {"CHOT", "CHO", "DANG"}, {"CHOT", "CHOT", "CHO"}};
+        for (int i = 0; i < 32; i++) {
+            int off = 3 + r.nextInt(58);
+            Bid b = bulkBid(r, seq, off);
+            int kind = i % 8;
+            if (kind <= 1) stage1(b, s1[r.nextInt(3)], 2 + r.nextInt(8) - 3);
+            else if (kind <= 3) { String[] c = s2[r.nextInt(s2.length)]; stage2(b, c[0], c[1], c[2], r.nextInt(10) - 2); }
+            else if (kind <= 5) {
+                int k = r.nextInt(3);
+                stage3(b, k == 0 ? "g3-lap" : k == 1 ? "g3-hq" : "g3-du", k > 0, k == 0 ? null : k == 1 ? "CHO" : "XACNHAN", 0.83 + r.nextInt(5) / 100.0, r.nextInt(12) - 2);
+            } else {
+                int[] pg = {0, 0, 1, 2, -1, 9};
+                stage4(b, pg[r.nextInt(pg.length)], 0.84 + r.nextInt(5) / 100.0, null);
+            }
+        }
+        // ---- PR cho cac goi trung (sau thau) va 1 so goi dang lap HSDT
+        String[][] prSt = {{"DA_DUYET", null}, {"DA_DUYET", null}, {"DA_GUI", null}, {"NHAP", null},
+                {"LOI", "Mã vật tư HDPE-D315 chưa có trong danh mục Oracle"}, {"TU_CHOI", "Vượt ngân sách trung tâm chi phí CC-DT quý này"}};
+        int n = 0;
+        for (Bid b : bids.findAll(org.springframework.data.domain.Sort.by("code"))) {
+            if (n >= 24 || !isBulk(b)) continue;
+            if (!"TRUNG".equals(b.getStatus()) && !"g3-du".equals(b.getSubStatus())) continue;
+            String[] s = prSt[n % prSt.length];
+            pr(b, "PR-" + b.getCode().substring(3) + "-01", s[0], s[1], 10 + n);
+            n++;
+        }
+        seedBulkLibrary();
+        seedBulkComments(r);
+    }
+
+    /** Goi sinh hang loat (khong phai 27 goi mau): nam truoc, hoac so thu tu tu 101 */
+    private boolean isBulk(Bid b) {
+        String[] p = b.getCode().split("-");
+        return Integer.parseInt(p[1]) < today.getYear() || Integer.parseInt(p[2]) >= 101;
+    }
+
+    /** 1 goi ngau nhien: cau hinh, so luong, chu dau tu, hinh thuc, vung, gia tri hop ly theo so luong */
+    private Bid bulkBid(Random r, Map<Integer, Integer> seq, int deadlineOffset) {
+        int cfg = 1 + r.nextInt(4);
+        int qty = switch (cfg) { case 1 -> 6 + r.nextInt(25); case 2 -> 8 + r.nextInt(25); case 3 -> 6 + r.nextInt(20); default -> 2 + r.nextInt(6); };
+        long unitM = switch (cfg) { case 1 -> 260; case 2 -> 330; case 3 -> 160; default -> 210; };
+        long valueM = qty * (unitM + r.nextInt(80)) / 10 * 10;
+        int year = today.minusDays(Math.max(25, -deadlineOffset + 30)).getYear();   // nam tao goi (giong mk)
+        int no = seq.merge(year, 1, Integer::sum) + (year == today.getYear() ? 100 : 0);
+        String code = String.format("GT-%d-%03d", year, no);
+        int reg = r.nextInt(8);
+        int inv = r.nextInt(10) < 7 ? reg : r.nextInt(8);   // phan lon chu dau tu cung vung
+        int met = r.nextInt(10) < 5 ? 1 : r.nextInt(10) < 7 ? 0 : r.nextInt(4);
+        return mk(code, cfg, qty, inv, met, reg, valueM, deadlineOffset, r.nextInt(3));
+    }
+
+    private void seedBulkLibrary() {
+        Object[][] rows = {
+                {"HS-003", "Giấy phép môi trường nhà máy", "PHAP_LY", "Sở TN&MT Mẫu", today.plusDays(410)},
+                {"HS-004", "Điều lệ công ty, quyết định bổ nhiệm", "PHAP_LY", "Siam Brothers", null},
+                {"HS-006", "ISO 14001:2015 — Hệ thống quản lý môi trường", "CHUNG_CHI", "Tổ chức chứng nhận Mẫu", today.plusDays(52)},
+                {"HS-007", "ISO 45001:2018 — An toàn sức khỏe nghề nghiệp", "CHUNG_CHI", "Tổ chức chứng nhận Mẫu", today.plusDays(18)},
+                {"HS-008", "Chứng nhận sản phẩm phao HDPE theo TCVN", "CHUNG_CHI", "Trung tâm Kiểm định Mẫu", today.plusDays(95)},
+                {"HS-012", "Kết quả thử va đập, chịu sóng cấp 9", "CHUNG_CHI", "Viện Cơ học Mẫu", today.minusDays(20)},
+                {"HS-013", "Chứng nhận hạt nhựa thực phẩm (không độc hại thủy sản)", "CHUNG_CHI", "Phòng thí nghiệm Mẫu", today.plusDays(33)},
+                {"HS-022", "Hợp đồng tương tự: 30 lồng 8x8 — Vùng Mẫu D (2025)", "HD_TT", "Tập đoàn nuôi biển Mẫu D", null},
+                {"HS-023", "Hợp đồng tương tự: 12 đoạn lối đi nổi — Vùng Mẫu C (2024)", "HD_TT", "HTX Thủy sản Mẫu C", null},
+                {"HS-024", "Hợp đồng tương tự: module sân khấu phao (2025)", "HD_TT", "Công ty Du lịch Mẫu", null},
+                {"HS-031", "Báo cáo tài chính kiểm toán 2024", "TAI_CHINH", "Công ty kiểm toán Mẫu", null},
+                {"HS-032", "Xác nhận không nợ thuế", "TAI_CHINH", "Chi cục Thuế Mẫu", today.plusDays(12)},
+                {"HS-033", "Cam kết tín dụng ngân hàng", "TAI_CHINH", "Ngân hàng Mẫu", today.plusDays(70)},
+                {"HS-041", "Chứng chỉ thợ hàn nhiệt HDPE", "NHAN_SU", "Trung tâm đào tạo Mẫu", today.minusDays(2)},
+                {"HS-042", "Chứng chỉ an toàn lặn, thi công trên biển", "NHAN_SU", "Trung tâm đào tạo Mẫu", today.plusDays(140)},
+        };
+        for (Object[] r : rows) {
+            CapabilityDoc d = new CapabilityDoc();
+            d.setCode((String) r[0]);
+            d.setName((String) r[1]);
+            d.setCategory((String) r[2]);
+            d.setIssuer((String) r[3]);
+            d.setExpiryDate((LocalDate) r[4]);
+            d.setIssuedAt(today.minusDays(400));
+            d.setUpdatedBy(uid.get("vtson"));
+            docs.save(d);
+        }
+    }
+
+    private void seedBulkComments(Random r) {
+        String[][] talk = {
+                {"ttb", "Ưu tiên gói này, chủ đầu tư quen, cần nộp sớm 2 ngày."},
+                {"nva", "Đã liên hệ chủ đầu tư xin bản đồ độ sâu."},
+                {"lvc", "Bản vẽ R2 đã cập nhật phương án neo 6 điểm."},
+                {"pvd", "Nhà máy có thể tăng ca 3 trong tháng tới."},
+                {"hve", "Đường vào cảng hẹp, cần xe 9m cho chặng cuối."},
+                {"giamdoc", "Kiểm tra lại chi phí vận chuyển trước khi trình."},
+        };
+        bids.findAll(org.springframework.data.domain.Sort.by("code")).stream().filter(b -> "DANG".equals(b.getStatus()) && isBulk(b)).limit(15).forEach(b -> {
+            int k = 1 + r.nextInt(3);
+            for (int i = 0; i < k; i++) {
+                String[] t = talk[r.nextInt(talk.length)];
+                comment(b, t[0], t[1], k - i);
+            }
+        });
     }
 
     // ============================================================ tao goi
     private Bid mk(int n, int cfg, int qty, int inv, int met, int reg, long valueM, int deadlineOffset, int owner) {
+        return mk(String.format("GT-%d-%03d", today.getYear(), n), cfg, qty, inv, met, reg, valueM, deadlineOffset, owner);
+    }
+
+    private Bid mk(String code, int cfg, int qty, int inv, int met, int reg, long valueM, int deadlineOffset, int owner) {
         Bid b = new Bid();
-        b.setCode(String.format("GT-%d-%03d", today.getYear(), n));
+        b.setCode(code);
         b.setName("Cung cấp phao HDPE cho " + qty + " " + PRODUCT_NAME[cfg] + " — " + ref.name("REGION", REG[reg]));
         b.setProductCode(PRODUCT[cfg]);
         b.setQuantity(qty);
@@ -531,13 +673,21 @@ public class DemoDataSeeder implements ApplicationRunner {
         for (String[] s : spec) {
             Bid b = bids.findByCode("GT-" + today.getYear() + "-" + s[0]).orElse(null);
             if (b == null) continue;
+            pr(b, "PR-" + s[0] + "-01", s[1], s[2], 20);
+        }
+    }
+
+    /** 1 PR tu BOM the R&D da chot cua goi */
+    private void pr(Bid b, String code, String status, String err, int needInDays) {
+        {
+            String[] s = {null, status, err};
             PurchaseRequest p = new PurchaseRequest();
             p.setBidId(b.getId());
-            p.setCode("PR-" + s[0] + "-01");
+            p.setCode(code);
             p.setName("Ống phao HDPE D315, D250 và phụ kiện");
             p.setStatus(s[1]);
             p.setErrorMsg(s[2]);
-            p.setNeedBy(today.plusDays(20));
+            p.setNeedBy(today.plusDays(needInDays));
             p.setCreatedBy(uid.get("ptlan"));
             if (!"NHAP".equals(s[1])) p.setExportedAt(now.minusDays(3));
             if ("DA_DUYET".equals(s[1])) p.setOracleRef("REQ-" + (40000 + b.getId()));

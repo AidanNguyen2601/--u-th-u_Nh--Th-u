@@ -106,6 +106,20 @@ Cùng một mã nguồn cho ra hai bản:
 
 **Báo cáo chuẩn** (13 báo cáo, xuất Excel / PDF / CSV theo quyền): ngoài 9 báo cáo ban đầu, migration `V3__standard_reports.sql` thêm Hoạt động dự thầu theo tháng, Tổng hợp theo chủ đầu tư, Tổng hợp theo vùng nuôi và cấu hình, Lịch hạn nộp thầu. Bộ lọc báo cáo có thêm khoảng ngày theo hạn nộp.
 
+**Dữ liệu demo**: khi CSDL trống, máy chủ tự tạo 27 gói mẫu GT-năm-001…027 (mỗi gói đứng đúng một bước của quy trình) và khoảng 100 gói sinh thêm trải 18 tháng (mã từ 101 và năm trước). Tổng khoảng 130 gói, kèm 31 PR, 25 hồ sơ năng lực, trao đổi, thông báo. Việc sinh mất khoảng 1 phút sau khi máy chủ khởi động. Tắt phần sinh thêm bằng `SEED_DEMO_BULK=false`. Làm mới toàn bộ dữ liệu demo (**xoá dữ liệu hiện có**):
+
+```powershell
+docker compose -p siam rm -sf api db
+docker volume rm siam_dbdata
+docker compose -p siam up -d db api
+```
+
+**Kịch bản nghiệp vụ** (menu *Kịch bản nghiệp vụ*): 12 luồng, mỗi bước ghi tài khoản nên đăng nhập và các gói / PR đang đứng đúng bước đó, lấy trực tiếp từ dữ liệu qua `GET /api/guide/samples`.
+
+**Sổ tay hướng dẫn** (menu *Sổ tay hướng dẫn*): 14 chương, ảnh chụp màn hình thật, nút mở thẳng chức năng. Nội dung ở `mobile/assets/manual/manual.json`, ảnh ở `mobile/assets/manual/img/`. Bản in / PDF là trang `manual.html` (đọc cùng tệp JSON).
+
+**Mở thẳng một màn hình qua địa chỉ web**: `?page=bids` (dashboard, tasks, bids, approvals, pr, library, reports, admin, scenarios, manual) · `?bid=GT-2026-014&zone=gdt1` · `?report=WIN_RATE` · `?open=create` hoặc `?open=appearance`.
+
 Máy chưa cần cài Flutter: build bằng Docker.
 
 ```powershell
