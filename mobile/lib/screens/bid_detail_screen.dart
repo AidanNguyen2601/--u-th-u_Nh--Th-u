@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import '../core/api.dart';
+import '../core/app_mode.dart';
 import '../core/format.dart';
 import '../core/session.dart';
 import '../widgets/common.dart';
@@ -57,7 +58,8 @@ class _BidDetailScreenState extends State<BidDetailScreen> {
 
   String _acc(String area) => '${_b?['access']?[area] ?? 'NONE'}';
   bool _see(String area) => _acc(area) != 'NONE';
-  bool _edit(String area) => _acc(area) == 'EDIT';
+  // App dien thoai chi xem ho so de duyet: khong sua noi dung
+  bool _edit(String area) => !kApprovalOnly && _acc(area) == 'EDIT';
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +246,7 @@ class _BidDetailScreenState extends State<BidDetailScreen> {
     };
     final x = st[t['state']] ?? ['${t['state']}', ''];
     final me = context.read<Session>().me?['id'];
-    final canUpdate = _edit('ke-hoach') || t['assigneeId'] == me;
+    final canUpdate = _edit('ke-hoach') || (!kApprovalOnly && t['assigneeId'] == me);
     return ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
@@ -507,7 +509,7 @@ class _BidDetailScreenState extends State<BidDetailScreen> {
       anchor: _k('files'),
       title: 'Tệp của gói',
       subtitle: 'Chỉ hiện tệp ở khu bạn được xem',
-      actions: [if (areas.isNotEmpty) IconButton(icon: const Icon(Icons.upload_file), tooltip: 'Tải tệp lên', onPressed: () => _upload(b, areas))],
+      actions: [if (!kApprovalOnly && areas.isNotEmpty) IconButton(icon: const Icon(Icons.upload_file), tooltip: 'Tải tệp lên', onPressed: () => _upload(b, areas))],
       child: files.isEmpty
           ? const Text('Chưa có tệp', style: TextStyle(color: AppColors.text2))
           : Column(children: [
@@ -546,7 +548,9 @@ class _BidDetailScreenState extends State<BidDetailScreen> {
 
   // ======================================================== thao tac
   Widget? _actionBar(Map<String, dynamic> b) {
-    final acts = List<Map<String, dynamic>>.from(b['actions'] ?? const []);
+    final acts = List<Map<String, dynamic>>.from(b['actions'] ?? const [])
+        .where((a) => !kApprovalOnly || kMobileBidActions.contains('${a['code']}'))
+        .toList();
     if (acts.isEmpty) return null;
     return SafeArea(
       child: Container(

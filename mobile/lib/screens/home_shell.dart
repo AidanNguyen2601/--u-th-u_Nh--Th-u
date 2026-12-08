@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api.dart';
+import '../core/app_mode.dart';
 import '../core/format.dart';
 import '../core/session.dart';
 import '../widgets/common.dart';
@@ -60,16 +61,68 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => kApprovalOnly ? _approvalShell(context) : _webShell(context);
+
+  /// App dien thoai: chi co man Phe duyet (kem thong bao, tai khoan)
+  Widget _approvalShell(BuildContext context) {
+    final s = context.watch<Session>();
+    final canApprove = s.menu.contains('approvals');
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Phê duyệt'),
+        actions: [
+          _notifButton(context),
+          IconButton(
+            tooltip: 'Tài khoản',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen())),
+          ),
+        ],
+      ),
+      body: canApprove
+          ? const ApprovalsScreen()
+          : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const EmptyView('Tài khoản của bạn không có quyền phê duyệt.\nVui lòng dùng bản web để làm các việc khác.', icon: Icons.block),
+              TextButton.icon(
+                onPressed: () => context.read<Session>().logout(),
+                icon: const Icon(Icons.logout),
+                label: const Text('Đăng xuất'),
+              ),
+            ]),
+    );
+  }
+
+  Widget _notifButton(BuildContext context) => IconButton(
+        tooltip: 'Thông báo',
+        icon: Badge(isLabelVisible: _unread > 0, label: Text('$_unread'), child: const Icon(Icons.notifications_none)),
+        onPressed: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+          _loadUnread();
+        },
+      );
+
+  /// Ban web: day du chuc nang, menu ben trai
+  Widget _webShell(BuildContext context) {
     final s = context.watch<Session>();
     final dests = _dests(s);
-    // Thanh duoi toi da 4 muc + "Them"
-    final primary = dests.length <= 5 ? dests : dests.take(4).toList();
-    final extra = dests.length <= 5 ? <_Dest>[] : dests.skip(4).toList();
-    final pages = [...primary.map((d) => d.page()), _MoreScreen(extra: extra)];
-    final idx = _i.clamp(0, pages.length - 1);
-    final title = idx < primary.length ? primary[idx].label : 'Thêm';
+    final pages = dests.map((d) => d.page()).toList();
+    final idx = pages.isEmpty ? 0 : _i.clamp(0, pages.length - 1);
+    final title = dests.isEmpty ? 'Siam Brothers' : dests[idx].label;
+    // Man hinh rong (web/tablet): sidebar co dinh ben trai; man hinh hep: menu truot tu trai (Drawer)
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final menu = _SideMenu(
+      dests: dests,
+      selected: idx,
+      onSelect: (i) {
+        setState(() => _i = i);
+        if (!wide) Navigator.of(context).maybePop();
+      },
+    );
+    final body = pages.isEmpty
+        ? const EmptyView('Tài khoản chưa được cấp quyền chức năng nào')
+        : IndexedStack(index: idx, children: pages);
     return Scaffold(
+      drawer: wide ? null : Drawer(width: 280, backgroundColor: AppColors.navy, child: menu),
       appBar: AppBar(
         title: Text(title),
         actions: [
@@ -78,66 +131,80 @@ class _HomeShellState extends State<HomeShell> {
             icon: const Icon(Icons.search),
             onPressed: s.canView('p-bids') ? () => showSearch(context: context, delegate: _BidSearch()) : null,
           ),
-          IconButton(
-            tooltip: 'Thông báo',
-            icon: Badge(isLabelVisible: _unread > 0, label: Text('$_unread'), child: const Icon(Icons.notifications_none)),
-            onPressed: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
-              _loadUnread();
-            },
-          ),
+          _notifButton(context),
         ],
       ),
-      body: IndexedStack(index: idx, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: idx,
-        onDestinationSelected: (i) => setState(() => _i = i),
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        destinations: [
-          for (final d in primary) NavigationDestination(icon: Icon(d.icon), label: d.label),
-          const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Thêm'),
-        ],
-      ),
+      body: wide
+          ? Row(children: [
+              SizedBox(width: 240, child: ColoredBox(color: AppColors.navy, child: menu)),
+              Expanded(child: body),
+            ])
+          : body,
     );
   }
 }
 
-class _MoreScreen extends StatelessWidget {
-  final List<_Dest> extra;
-  const _MoreScreen({required this.extra});
+/// Menu doc ben trai: logo, cac chuc nang theo vai, tai khoan va dang xuat o cuoi
+class _SideMenu extends StatelessWidget {
+  final List<_Dest> dests;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  const _SideMenu({required this.dests, required this.selected, required this.onSelect});
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<Session>();
-    return ListView(children: [
-      Card(
-        margin: const EdgeInsets.all(12),
-        child: ListTile(
-          leading: CircleAvatar(backgroundColor: AppColors.primary, child: Text(s.fullName.isEmpty ? '?' : s.fullName.split(' ').last[0], style: const TextStyle(color: Colors.white))),
-          title: Text(s.fullName),
-          subtitle: Text('${s.roleName} · ${s.me?['department'] ?? ''}'),
-          trailing: const Icon(Icons.chevron_right),
+    const fg = Colors.white70;
+    return SafeArea(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Text('Siam Brothers\nQuản lý đấu thầu',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16, height: 1.3)),
+        ),
+        const Divider(color: Colors.white24, height: 1),
+        Expanded(
+          child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+            for (var i = 0; i < dests.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                child: ListTile(
+                  dense: true,
+                  selected: i == selected,
+                  selectedTileColor: AppColors.primary,
+                  selectedColor: Colors.white,
+                  iconColor: fg,
+                  textColor: fg,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  leading: Icon(dests[i].icon, size: 20),
+                  title: Text(dests[i].label, style: const TextStyle(fontSize: 14)),
+                  onTap: () => onSelect(i),
+                ),
+              ),
+          ]),
+        ),
+        const Divider(color: Colors.white24, height: 1),
+        ListTile(
+          leading: CircleAvatar(
+            radius: 16,
+            backgroundColor: AppColors.primary,
+            child: Text(s.fullName.isEmpty ? '?' : s.fullName.split(' ').last[0], style: const TextStyle(color: Colors.white)),
+          ),
+          title: Text(s.fullName, style: const TextStyle(color: Colors.white, fontSize: 14), overflow: TextOverflow.ellipsis),
+          subtitle: Text('${s.roleName} · ${s.me?['department'] ?? ''}',
+              style: const TextStyle(color: Colors.white60, fontSize: 12), overflow: TextOverflow.ellipsis),
+          trailing: const Icon(Icons.manage_accounts_outlined, color: fg, size: 20),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen())),
         ),
-      ),
-      for (final d in extra)
         ListTile(
-          leading: Icon(d.icon, color: AppColors.primary),
-          title: Text(d.label),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(d.label)), body: d.page()))),
+          dense: true,
+          leading: const Icon(Icons.logout, color: fg, size: 20),
+          title: const Text('Đăng xuất', style: TextStyle(color: fg)),
+          onTap: () => context.read<Session>().logout(),
         ),
-      ListTile(
-        leading: const Icon(Icons.person_outline, color: AppColors.primary),
-        title: const Text('Tài khoản và bảo mật'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen())),
-      ),
-      ListTile(
-        leading: const Icon(Icons.logout, color: AppColors.danger),
-        title: const Text('Đăng xuất'),
-        onTap: () => context.read<Session>().logout(),
-      ),
-    ]);
+        const SizedBox(height: 8),
+      ]),
+    );
   }
 }
 

@@ -96,6 +96,10 @@ Quản trị IT đổi được toàn bộ bảng này trong app (Quản trị �
 
 ## 4. App Flutter
 
+Cùng một mã nguồn cho ra hai bản:
+- **Bản web**: đầy đủ chức năng theo vai, menu bên trái.
+- **App điện thoại (Android/iOS)**: chỉ dùng để phê duyệt. Có màn Phê duyệt (Chờ tôi duyệt / Đã xử lý), thông báo và tài khoản. Hồ sơ gói thầu chỉ xem, chỉ có nút Duyệt / Trả lại. Muốn xem thử giao diện này trên web thì thêm `--dart-define=APPROVAL_ONLY=true` khi build.
+
 Máy chưa cần cài Flutter: build bằng Docker.
 
 ```powershell
@@ -108,6 +112,14 @@ docker run --rm -v "${PWD}/mobile:/app" -w /app ghcr.io/cirruslabs/flutter:stabl
 
 - Tệp APK nằm ở `mobile/build/app/outputs/flutter-apk/app-release.apk`. Thay `192.168.1.10` bằng địa chỉ máy chạy backend trong mạng nội bộ; người dùng cũng đổi được địa chỉ máy chủ ngay ở màn đăng nhập.
 - Bản iOS cần máy Mac có Xcode (`flutter build ipa`).
+
+**Chạy trên máy giả lập Android có sẵn (Flutter ở `C:\dev\flutter`)**: bật máy giả lập, rồi chạy
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-android.ps1
+```
+
+Gradle không build được trong thư mục có dấu ("Đấu thầu"), nên script chép mã sang `%USERPROFILE%\siam-build\mobile` rồi build và cài. App trên máy giả lập gọi backend qua `http://10.0.2.2:8080` (chính là máy tính của bạn).
 
 ## 5. Cấu trúc mã
 
