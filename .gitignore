@@ -1,0 +1,6 @@
+backend/target/
+backend/data/
+mobile/build/
+mobile/.dart_tool/
+*.log
+.env

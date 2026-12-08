@@ -1,0 +1,48 @@
+# Chay toan bo backend: docker compose up -d --build
+# API: http://localhost:8080/api   ·   Tai lieu API: http://localhost:8080/swagger-ui.html
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: siam_bidding
+      POSTGRES_USER: siam
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-siam}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U siam -d siam_bidding"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/siam_bidding
+      DB_USER: siam
+      DB_PASSWORD: ${DB_PASSWORD:-siam}
+      JWT_SECRET: ${JWT_SECRET:-doi-chuoi-bi-mat-nay-khi-trien-khai-that-it-nhat-32-ky-tu}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      SEED_PASSWORD: ${SEED_PASSWORD:-Siam@2026}
+      MFA_DEMO_CODE: ${MFA_DEMO_CODE:-123456}
+    volumes:
+      - files:/data
+    ports:
+      - "8080:8080"
+
+  # Ban web cua app Flutter (build truoc: xem README) - http://localhost:8090
+  web:
+    image: nginx:alpine
+    volumes:
+      - ./mobile/build/web:/usr/share/nginx/html:ro
+    ports:
+      - "8090:80"
+    profiles: ["web"]
+
+volumes:
+  dbdata:
+  files:
